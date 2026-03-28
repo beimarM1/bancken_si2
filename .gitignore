@@ -1,0 +1,12 @@
+# Python y Django
+*.pyc
+__pycache__/
+db.sqlite3
+media/
+
+# Entorno virtual
+venv/
+env/
+
+# Variables de entorno (¡Muy importante si usas contraseñas o secret keys!)
+.env
