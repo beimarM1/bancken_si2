@@ -2,6 +2,7 @@ from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from .models import RegistroBitacora
 from .serializers import RegistroBitacoraSerializer
+from rest_framework.permissions import DjangoModelPermissions
 
 class RegistroBitacoraViewSet(viewsets.ReadOnlyModelViewSet):
     """
@@ -10,4 +11,7 @@ class RegistroBitacoraViewSet(viewsets.ReadOnlyModelViewSet):
     """
     queryset = RegistroBitacora.objects.all()
     serializer_class = RegistroBitacoraSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [DjangoModelPermissions]
+
+
+    

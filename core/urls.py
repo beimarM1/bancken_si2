@@ -18,4 +18,5 @@ urlpatterns = [
     path('api/', include('clientes.urls')),
     path('api/', include('tipo_de_seguro.urls')),
     path('api/', include('agentes.urls')),
+    path('api/', include('administrador.urls')),
 ]

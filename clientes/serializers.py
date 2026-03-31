@@ -1,18 +1,16 @@
 from rest_framework import serializers
-from django.contrib.auth.models import Group
-from django.contrib.auth.hashers import make_password
 from django.contrib.auth import get_user_model
-from .models import Cliente
+from django.contrib.auth.models import Group
 
 Usuario = get_user_model()
 
 
+# 1. SERIALIZADOR DE REGISTRO (Para POST /crear-cliente/)
 class RegistroClienteSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, required=True, min_length=8)
 
     class Meta:
         model = Usuario
-        # Pedimos los datos básicos del usuario
         fields = [
             "email",
             "username",
@@ -22,42 +20,44 @@ class RegistroClienteSerializer(serializers.ModelSerializer):
             "ci",
             "telefono",
             "direccion",
+            "fecha_nacimiento",
+            "genero",
+            "profesion_oficio",
+            "es_fumador",
+            "ingresos_mensuales",
         ]
 
     def create(self, validated_data):
-        # 1. Encriptamos la contraseña
-        validated_data["password"] = make_password(validated_data.get("password"))
+        # Cifrado automático y creación
+        usuario = Usuario.objects.create_user(**validated_data)
 
-        # 2. Creamos al Usuario en la tabla principal
-        usuario = super().create(validated_data)
-
-        # 3. Le asignamos el rol "Cliente" automáticamente
-        grupo_cliente, creado = Group.objects.get_or_create(name="Cliente")
+        # Asignación de Rol (CU4)
+        grupo_cliente, _ = Group.objects.get_or_create(name="Cliente")
         usuario.groups.add(grupo_cliente)
-
-        # 4. Le creamos su perfil en la tabla Cliente (de esta nueva app)
-        Cliente.objects.create(usuario=usuario)
-
         return usuario
 
 
+# 2. SERIALIZADOR DE GESTIÓN (Para GET, PUT, PATCH /clientes/)
 class ClienteSerializer(serializers.ModelSerializer):
-    # Esto es opcional, pero ayuda a que al hacer un GET de cliente,
-    # te traiga también el nombre, apellido y correo del usuario vinculado
-    nombre_completo = serializers.CharField(
-        source="usuario.get_full_name", read_only=True
-    )
-    email = serializers.EmailField(source="usuario.email", read_only=True)
-    ci = serializers.CharField(source="usuario.ci", read_only=True)
+    # Campos de solo lectura para mostrar en la interfaz (CU5)
+    nombre_completo = serializers.ReadOnlyField(source="get_full_name")
 
     class Meta:
-        model = Cliente
+        model = Usuario
         fields = [
             "id",
-            "usuario",
             "nombre_completo",
             "email",
+            "username",
             "ci",
+            "telefono",
+            "direccion",
             "fecha_nacimiento",
-            "activo",
+            "genero",
+            "profesion_oficio",
+            "es_fumador",
+            "ingresos_mensuales",
+            "is_active",  # Para saber si el cliente está habilitado
         ]
+        # Hacemos que campos sensibles de identidad no se puedan cambiar masivamente
+        read_only_fields = ["email", "username", "ci"]

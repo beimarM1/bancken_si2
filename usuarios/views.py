@@ -1,65 +1,3 @@
-"""from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework import status
-from rest_framework import viewsets
-from django.contrib.auth.models import Group, Permission
-from rest_framework.permissions import IsAuthenticated, IsAdminUser
-from .serializers import RolSerializer, PermisoSerializer
-
-# 1. Agrega esta línea para que Python reconozca TokenObtainPairView
-from rest_framework_simplejwt.views import TokenObtainPairView
-
-# 2. Asegúrate de importar tu serializador personalizado (si lo guardaste en serializers.py)
-from .serializers import CustomTokenObtainPairSerializer
-
-
-class LogoutView(APIView):
-    # Solo usuarios autenticados pueden cerrar sesión
-    permission_classes = (IsAuthenticated,)
-
-    def post(self, request):
-        try:
-            # Recibimos el token desde React o Flutter
-            refresh_token = request.data["refresh"]
-            token = RefreshToken(refresh_token)
-
-            # Lo mandamos a la lista negra (Blacklist) en la base de datos
-            token.blacklist()
-
-            return Response(
-                {"mensaje": "Sesión cerrada exitosamente."},
-                status=status.HTTP_205_RESET_CONTENT,
-            )
-        except Exception as e:
-            return Response(
-                {"error": "Token inválido o ya ha expirado."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-
-# API de Solo Lectura para obtener el catálogo de permisos
-class PermisoViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Permission.objects.all()
-    serializer_class = PermisoSerializer
-    permission_classes = [IsAuthenticated]  # Solo usuarios logueados pueden verlos
-
-
-# API CRUD completo para la Gestión de Roles
-class RolViewSet(viewsets.ModelViewSet):
-    queryset = Group.objects.prefetch_related("permissions").all()
-    serializer_class = RolSerializer
-
-    # OJO AQUÍ: ¡Seguridad vital! Solo el Administrador puede crear, editar o borrar roles.
-    # IsAdminUser verifica que el usuario tenga el flag 'is_staff' o puedes usar tus propios permisos.
-    permission_classes = [IsAdminUser]
-
-
-class CustomLoginView(TokenObtainPairView):
-    serializer_class = CustomTokenObtainPairSerializer
-"""
-
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.utils.encoding import force_bytes, force_str
@@ -72,7 +10,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny, IsAdminUser
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth.models import Group, Permission
-
+from rest_framework.permissions import DjangoModelPermissions
 # Asegúrate de importar tus modelos y serializadores
 from .models import Usuario
 from .serializers import (
@@ -131,7 +69,7 @@ class PermisoViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = Permission.objects.all()
     serializer_class = PermisoSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [DjangoModelPermissions]
 
 
 class RolViewSet(viewsets.ModelViewSet):
@@ -139,7 +77,7 @@ class RolViewSet(viewsets.ModelViewSet):
 
     queryset = Group.objects.prefetch_related("permissions").all()
     serializer_class = RolSerializer
-    permission_classes = [IsAdminUser]
+    permission_classes = [DjangoModelPermissions]
 
 
 

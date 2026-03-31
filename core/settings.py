@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     'tipo_de_seguro',
     'clientes',
     'agentes',
+    'administrador',
 ]
 
 MIDDLEWARE = [
@@ -101,7 +102,8 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 # Internationalization
-LANGUAGE_CODE = 'en-us'
+#LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE='es-mx'
 TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True
