@@ -27,6 +27,7 @@ DEBUG = os.getenv("DEBUG", "False") == "True"
 ALLOWED_HOSTS = ["*"]
 # Application definition
 INSTALLED_APPS = [
+    "corsheaders",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -42,11 +43,13 @@ INSTALLED_APPS = [
     "clientes",
     "agentes",
     "administrador",
+    
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    "whitenoise.middleware.WhiteNoiseMiddleware",  # <--- AÑADE ESTA LÍNEA AQUÍ
+    "corsheaders.middleware.CorsMiddleware",  
+    "whitenoise.middleware.WhiteNoiseMiddleware", 
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -55,7 +58,10 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "bitacoras.middleware.BitacoraMiddleware",
 ]
+CORS_ALLOW_ALL_ORIGINS = [
+    "http://localhost:5173",
 
+]
 ROOT_URLCONF = "core.urls"
 
 TEMPLATES = [
@@ -134,6 +140,7 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": True,
 }
 
+"""
 
 # Muestra los correos electrónicos en la terminal de VS Code en lugar de intentar enviarlos de verdad
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
@@ -142,14 +149,9 @@ DEFAULT_FROM_EMAIL = "noreply@tuproyecto.com"
 
 """""
 
-# Se borra el de 'console' y se usa el 'smtp' nativo
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-
-# Configuración real del servidor que enviará los correos
-EMAIL_HOST = 'smtp.gmail.com' # Ejemplo usando Gmail
+EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'tu_correo@gmail.com'
-EMAIL_HOST_PASSWORD = 'tu_contraseña_segura'
-
-"""
+EMAIL_HOST_USER = os.getenv('EMAIL_USER')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_PASSWORD')
