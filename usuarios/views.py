@@ -11,6 +11,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth.models import Group, Permission
 from rest_framework.permissions import DjangoModelPermissions
+
 # Asegúrate de importar tus modelos y serializadores
 from .models import Usuario
 from .serializers import (
@@ -80,7 +81,6 @@ class RolViewSet(viewsets.ModelViewSet):
     permission_classes = [DjangoModelPermissions]
 
 
-
 class PasswordResetRequestView(APIView):
     """Paso 1: El usuario envía su correo y le mandamos el enlace"""
 
@@ -105,9 +105,8 @@ class PasswordResetRequestView(APIView):
 
             # Armamos el enlace que apuntará a tu FRONTEND (React o Flutter)
             # Nota: Cambia el localhost:3000 por la URL real de tu frontend cuando lo tengas
-            reset_link = (
-                f"http://localhost:3000/restablecer-password?uid={uidb64}&token={token}"
-            )
+            reset_link = f"http://seguroia.netlify.app/restablecer-password?uid={uidb64}&token={token}"
+              ### f"http://localhost:3000/restablecer-password?uid={uidb64}&token={token}"
 
             # Enviamos el correo electrónico
             send_mail(
@@ -165,6 +164,7 @@ class PasswordResetConfirmView(APIView):
                 {"error": "El enlace de recuperación es inválido o ya ha expirado."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
 
 # ==========================================
 # 3. RUTAS PENDIENTES (Esqueletos)
