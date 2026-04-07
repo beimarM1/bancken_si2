@@ -59,8 +59,8 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "bitacoras.middleware.BitacoraMiddleware",
 ]
-CORS_ALLOW_ALL_ORIGINS = [
-    "http://localhost:5173",
+CORS_ALLOWED_ORIGINS = [
+        "http://localhost:5173",
     "http://seguroia.netlify.app",
     "http://seguroia.netlify.app/",
 
