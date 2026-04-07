@@ -1,1 +1,1 @@
-web: gunicorn core.wsgi:application --log-file -
+web: gunicorn --timeout 120 core.wsgi
