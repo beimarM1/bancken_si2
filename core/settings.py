@@ -151,7 +151,7 @@ DEFAULT_FROM_EMAIL = "noreply@tuproyecto.com"
 
 
 """""
-
+DEFAULT_FROM_EMAIL = os.getenv('EMAIL_HOST_USER')
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
