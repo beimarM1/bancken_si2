@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "clientes",
     "agentes",
     "administrador",
+    'anymail',
     
 ]
 
@@ -143,16 +144,12 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": True,
 }
 
+ANYMAIL = {
+    "SENDINBLUE_API_KEY": os.getenv("BREVO_API_KEY"),
+}
 
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = os.getenv('EMAIL_HOST')
-EMAIL_PORT = 2525
-EMAIL_USE_TLS = True
-EMAIL_USE_SSL = False
-EMAIL_HOST_USER = os.getenv('EMAIL_USER')
-EMAIL_HOST_PASSWORD = os.getenv('EMAIL_PASSWORD')
+# Le decimos a Django que envíe los correos usando la API de Brevo
+EMAIL_BACKEND = "anymail.backends.sendinblue.EmailBackend"
 
-# EL DETALLE IMPORTANTE: 
-# Fuerza a que el remitente visible sea tu correo de SegurIA, 
-# no la variable EMAIL_USER de Brevo.
-DEFAULT_FROM_EMAIL = 'seguroia.bolivia@gmail.com'
+# El remitente que tus usuarios verán (debe estar verificado en Brevo)
+DEFAULT_FROM_EMAIL = "seguroia.bolivia@gmail.com"
