@@ -60,6 +60,9 @@ MIDDLEWARE = [
 ]
 CORS_ALLOW_ALL_ORIGINS = [
     "http://localhost:5173",
+    "http://seguroia.netlify.app",
+    "http://seguroia.netlify.app/",
+
 
 ]
 ROOT_URLCONF = "core.urls"
