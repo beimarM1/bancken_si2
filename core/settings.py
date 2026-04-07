@@ -143,19 +143,16 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": True,
 }
 
-"""
 
-# Muestra los correos electrónicos en la terminal de VS Code en lugar de intentar enviarlos de verdad
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-DEFAULT_FROM_EMAIL = "noreply@tuproyecto.com"
-
-
-"""""
-DEFAULT_FROM_EMAIL = os.getenv('EMAIL_HOST_USER')
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 465
-EMAIL_USE_TLS = False
-EMAIL_USE_SSL = True  # Cambiamos a True para el puerto 465
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = os.getenv('EMAIL_HOST')
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_USE_SSL = False
 EMAIL_HOST_USER = os.getenv('EMAIL_USER')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_PASSWORD')
-EMAIL_TIMEOUT = 10 # No dejes que el proceso espere más de 10 segundos
+
+# EL DETALLE IMPORTANTE: 
+# Fuerza a que el remitente visible sea tu correo de SegurIA, 
+# no la variable EMAIL_USER de Brevo.
+DEFAULT_FROM_EMAIL = 'seguroia.bolivia@gmail.com'
