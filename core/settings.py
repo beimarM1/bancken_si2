@@ -152,11 +152,10 @@ DEFAULT_FROM_EMAIL = "noreply@tuproyecto.com"
 
 """""
 DEFAULT_FROM_EMAIL = os.getenv('EMAIL_HOST_USER')
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
+EMAIL_PORT = 465
+EMAIL_USE_TLS = False
+EMAIL_USE_SSL = True  # Cambiamos a True para el puerto 465
 EMAIL_HOST_USER = os.getenv('EMAIL_USER')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_PASSWORD')
-EMAIL_TIMEOUT = 10
-EMAIL_USE_SSL = False
+EMAIL_TIMEOUT = 10 # No dejes que el proceso espere más de 10 segundos
