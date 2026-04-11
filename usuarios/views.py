@@ -19,6 +19,7 @@ from .serializers import (
     CustomTokenObtainPairSerializer,
     RolSerializer,
     PermisoSerializer,
+    UsuarioSerializer,
 )
 
 # ==========================================
@@ -106,7 +107,7 @@ class PasswordResetRequestView(APIView):
             # Armamos el enlace que apuntará a tu FRONTEND (React o Flutter)
             # Nota: Cambia el localhost:3000 por la URL real de tu frontend cuando lo tengas
             reset_link = f"http://seguroia.netlify.app/restablecer-password?uid={uidb64}&token={token}"
-              ### f"http://localhost:3000/restablecer-password?uid={uidb64}&token={token}"
+            ### f"http://localhost:3000/restablecer-password?uid={uidb64}&token={token}"
 
             # Enviamos el correo electrónico
             send_mail(
@@ -197,3 +198,11 @@ class UpdateFCMTokenView(APIView):
                 "mensaje": "Lógica de guardar token de notificaciones de Flutter pendiente"
             }
         )
+
+
+class UsuarioViewSet(viewsets.ModelViewSet):
+    """API CRUD completo para administrar Usuarios"""
+
+    queryset = Usuario.objects.all()
+    serializer_class = UsuarioSerializer
+    permission_classes = [DjangoModelPermissions]

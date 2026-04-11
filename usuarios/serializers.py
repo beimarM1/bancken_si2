@@ -2,7 +2,8 @@ from rest_framework import serializers
 from django.contrib.auth.models import Group, Permission
 from django.contrib.auth.hashers import make_password
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from .models import Usuario # Asegúrate de importar tu modelo Usuario
+from .models import Usuario  # Asegúrate de importar tu modelo Usuario
+
 
 # 1. Serializador para listar los permisos
 class PermisoSerializer(serializers.ModelSerializer):
@@ -41,19 +42,66 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 # 4. Serializador para Registrar Usuarios (Encripta la contraseña)
 class RegistroSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(
-        write_only=True, 
-        required=True, 
-        min_length=8
-    )
+    password = serializers.CharField(write_only=True, required=True, min_length=8)
 
     class Meta:
         model = Usuario
         fields = [
-            "email", "username", "password", "first_name", 
-            "last_name", "ci", "telefono", "direccion"
+            "email",
+            "username",
+            "password",
+            "first_name",
+            "last_name",
+            "ci",
+            "telefono",
+            "direccion",
         ]
 
     def create(self, validated_data):
-        validated_data['password'] = make_password(validated_data.get('password'))
+        validated_data["password"] = make_password(validated_data.get("password"))
         return super(RegistroSerializer, self).create(validated_data)
+
+"""
+# No olvides importar tu modelo si no lo has hecho en esta sección
+class UsuarioSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Usuario
+        # Puedes agregar los campos que necesites listar/editar (agentes, riesgo, etc.)
+        fields = [
+            "id",
+            "email",
+            "username",
+            "first_name",
+            "last_name",
+            "ci",
+            "telefono",
+            "direccion",
+            "tipo_documento",
+            "genero",
+            "is_active",
+            "groups",
+        ]
+        # Si quisieras permitir cambiar contraseña desde aquí, asegúrate de ocultarla:
+        extra_kwargs = {"password": {"write_only": True}}
+"""
+
+class UsuarioSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Usuario
+        fields = [
+            "id", "email", "username", "first_name", "last_name", 
+            "ci", "telefono", "direccion", "tipo_documento", "genero", 
+            "is_active", "groups"
+        ]
+        extra_kwargs = {'password': {'write_only': True}}
+
+    def to_representation(self, instance):
+        # 1. Obtenemos la respuesta original (que trae los groups como lista de IDs)
+        response = super().to_representation(instance)
+        
+        # 2. Reemplazamos esa lista de IDs por una lista de objetos con el ID y el Nombre del rol
+        response['groups'] = [
+            {"id": group.id, "name": group.name} for group in instance.groups.all()
+        ]
+        
+        return response
