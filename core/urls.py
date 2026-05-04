@@ -1,22 +1,34 @@
 from django.contrib import admin
 from django.urls import path, include
+from django.conf import settings
+from django.conf.urls.static import static
 from rest_framework_simplejwt.views import TokenRefreshView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    
+
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 
-    # Al incluir 'usuarios.urls' bajo 'api/', Django crea automáticamente:
-    # http://127.0.0.1:8000/api/login/ 
-    # http://127.0.0.1:8000/api/logout/
-    # http://127.0.0.1:8000/api/registro/
-    # http://127.0.0.1:8000/api/roles/
-    # http://127.0.0.1:8000/api/permisos/
+    # CU1, CU2, CU3, CU4, CU6 — Usuarios, autenticación y roles
     path('api/', include('usuarios.urls')),
+    # CU7 — Bitácora de auditoría
     path('api/', include('bitacoras.urls')),
+    # CU5 — Gestión de clientes
     path('api/', include('clientes.urls')),
+    # Base de tipos de seguro
     path('api/', include('tipo_de_seguro.urls')),
+    # CU9 — Gestión de agentes
     path('api/', include('agentes.urls')),
+    # Módulo administrativo
     path('api/', include('administrador.urls')),
+    # CU8 — Planes de seguro y cláusulas adicionales
+    path('api/', include('planes_de_seguro.urls')),
+    # CU10, CU13 — Cotizaciones y motor actuarial + IA de riesgo
+    path('api/', include('cotizaciones.urls')),
+    # CU11, CU12 — Órdenes médicas y resultados
+    path('api/', include('ordenes_medicas.urls')),
 ]
+
+# Servir archivos media en modo desarrollo
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
