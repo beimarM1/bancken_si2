@@ -11,49 +11,59 @@ Diseñado para ser extensible a modelos ML en el futuro.
 from decimal import Decimal
 from dateutil.relativedelta import relativedelta
 from django.utils import timezone
-
+from typing import Optional  # <-- IMPORTACIÓN AGREGADA AQUÍ
 
 # ---------------------------------------------------------------------------
 # TABLA DE PROFESIONES DE RIESGO
 # ---------------------------------------------------------------------------
 PROFESIONES_ALTO_RIESGO = {
     # riesgo muy alto (+40 pts)
-    "MINERO": 40, "PILOTO": 38, "BOMBERO": 38, "POLICIA": 35,
-    "MILITAR": 35, "BUZO": 38, "TRABAJADOR PETROLEO": 36,
-
+    "MINERO": 40,
+    "PILOTO": 38,
+    "BOMBERO": 38,
+    "POLICIA": 35,
+    "MILITAR": 35,
+    "BUZO": 38,
+    "TRABAJADOR PETROLEO": 36,
     # riesgo moderado (+20 pts)
-    "ELECTRICISTA": 20, "CONSTRUCCION": 22, "MOTOCICLISTA": 20,
-    "CONDUCTOR": 18, "PESCADOR": 20, "GUARDIA SEGURIDAD": 18,
-
+    "ELECTRICISTA": 20,
+    "CONSTRUCCION": 22,
+    "MOTOCICLISTA": 20,
+    "CONDUCTOR": 18,
+    "PESCADOR": 20,
+    "GUARDIA SEGURIDAD": 18,
     # riesgo bajo (+5 pts)
-    "VENDEDOR": 5, "COMERCIANTE": 5, "AGRICULTOR": 8,
+    "VENDEDOR": 5,
+    "COMERCIANTE": 5,
+    "AGRICULTOR": 8,
 }
 
 # ---------------------------------------------------------------------------
 # FACTORES DE FRECUENCIA DE PAGO (multiplicador sobre prima anual)
 # ---------------------------------------------------------------------------
 FACTOR_FRECUENCIA = {
-    "ANUAL":       Decimal("1.000"),   # Sin recargo
-    "SEMESTRAL":   Decimal("0.520"),   # 2 cuotas → prima * 0.52
-    "TRIMESTRAL":  Decimal("0.265"),   # 4 cuotas → prima * 0.265
-    "MENSUAL":     Decimal("0.090"),   # 12 cuotas → prima * 0.090 (recargo financiero)
+    "ANUAL": Decimal("1.000"),  # Sin recargo
+    "SEMESTRAL": Decimal("0.520"),  # 2 cuotas → prima * 0.52
+    "TRIMESTRAL": Decimal("0.265"),  # 4 cuotas → prima * 0.265
+    "MENSUAL": Decimal("0.090"),  # 12 cuotas → prima * 0.090 (recargo financiero)
 }
 
 # ---------------------------------------------------------------------------
 # AJUSTE DE PRIMA SEGÚN NIVEL DE RIESGO
 # ---------------------------------------------------------------------------
 AJUSTE_PRIMA_POR_RIESGO = {
-    "BAJO":      Decimal("-0.05"),  # -5%  (prima reducida)
-    "NORMAL":    Decimal("0.00"),   # Sin ajuste
-    "MODERADO":  Decimal("0.15"),   # +15%
-    "ALTO":      Decimal("0.35"),   # +35%
-    "RECHAZADO": Decimal("0.00"),   # No aplica (cotización no procede)
+    "BAJO": Decimal("-0.05"),  # -5%  (prima reducida)
+    "NORMAL": Decimal("0.00"),  # Sin ajuste
+    "MODERADO": Decimal("0.15"),  # +15%
+    "ALTO": Decimal("0.35"),  # +35%
+    "RECHAZADO": Decimal("0.00"),  # No aplica (cotización no procede)
 }
 
 
 # ---------------------------------------------------------------------------
 # CU13 — EVALUACIÓN DE RIESGO CON IA (Sistema de Scoring)
 # ---------------------------------------------------------------------------
+
 
 def _calcular_edad(fecha_nacimiento) -> int:
     """Calcula la edad exacta en años."""
@@ -86,14 +96,42 @@ def _score_por_profesion(profesion: str) -> tuple[int, str]:
     return 0, f"Profesión sin riesgo adicional: {profesion}"
 
 
+"""
 def _imc(peso_kg, altura_cm) -> float | None:
+    ####Calcula el Índice de Masa Corporal.
+    if not peso_kg or not altura_cm or float(altura_cm) == 0:
+        return None
+    return float(peso_kg) / ((float(altura_cm) / 100) ** 2)
+"""
+
+
+# <-- CORRECCIÓN AQUÍ: Optional[float] en lugar de float | None
+def _imc(peso_kg, altura_cm) -> Optional[float]:
     """Calcula el Índice de Masa Corporal."""
     if not peso_kg or not altura_cm or float(altura_cm) == 0:
         return None
     return float(peso_kg) / ((float(altura_cm) / 100) ** 2)
 
 
+"""
 def _score_por_imc(imc: float | None) -> tuple[int, str]:
+    if imc is None:
+        return 0, "IMC no calculable (datos incompletos)"
+    if imc < 18.5:
+        return 10, f"Bajo peso (IMC={imc:.1f}): riesgo leve"
+    elif imc < 25:
+        return 0, f"Peso normal (IMC={imc:.1f})"
+    elif imc < 30:
+        return 10, f"Sobrepeso (IMC={imc:.1f}): riesgo leve"
+    elif imc < 35:
+        return 20, f"Obesidad grado I (IMC={imc:.1f}): riesgo moderado"
+    else:
+        return 35, f"Obesidad grado II+ (IMC={imc:.1f}): riesgo alto"
+"""
+
+
+# <-- CORRECCIÓN AQUÍ: Optional[float] en lugar de float | None
+def _score_por_imc(imc: Optional[float]) -> tuple[int, str]:
     if imc is None:
         return 0, "IMC no calculable (datos incompletos)"
     if imc < 18.5:
@@ -133,13 +171,21 @@ def calcular_score_riesgo(usuario, cotizacion_data: dict) -> dict:
         score += pts
         detalle["edad"] = {"puntos": pts, "descripcion": desc, "edad_calculada": edad}
     else:
-        detalle["edad"] = {"puntos": 0, "descripcion": "Fecha de nacimiento no registrada"}
+        detalle["edad"] = {
+            "puntos": 0,
+            "descripcion": "Fecha de nacimiento no registrada",
+        }
 
     # 2. TABAQUISMO (peso: 20%)
-    es_fumador = usuario.es_fumador or cotizacion_data.get("es_fumador_declarado", False)
+    es_fumador = usuario.es_fumador or cotizacion_data.get(
+        "es_fumador_declarado", False
+    )
     if es_fumador:
         score += 25
-        detalle["tabaquismo"] = {"puntos": 25, "descripcion": "Fumador activo: riesgo significativo"}
+        detalle["tabaquismo"] = {
+            "puntos": 25,
+            "descripcion": "Fumador activo: riesgo significativo",
+        }
     else:
         detalle["tabaquismo"] = {"puntos": 0, "descripcion": "No fumador"}
 
@@ -161,21 +207,29 @@ def calcular_score_riesgo(usuario, cotizacion_data: dict) -> dict:
     enf_score = 0
     enfermedades = []
     if cotizacion_data.get("tiene_diabetes"):
-        enf_score += 15; enfermedades.append("Diabetes")
+        enf_score += 15
+        enfermedades.append("Diabetes")
     if cotizacion_data.get("tiene_hipertension"):
-        enf_score += 12; enfermedades.append("Hipertensión")
+        enf_score += 12
+        enfermedades.append("Hipertensión")
     if cotizacion_data.get("tiene_enfermedad_cardiaca"):
-        enf_score += 20; enfermedades.append("Enfermedad cardíaca")
+        enf_score += 20
+        enfermedades.append("Enfermedad cardíaca")
     if cotizacion_data.get("tiene_cancer_historial"):
-        enf_score += 25; enfermedades.append("Historial de cáncer")
+        enf_score += 25
+        enfermedades.append("Historial de cáncer")
     if cotizacion_data.get("tiene_enfermedad_respiratoria"):
-        enf_score += 10; enfermedades.append("Enfermedad respiratoria")
+        enf_score += 10
+        enfermedades.append("Enfermedad respiratoria")
     if cotizacion_data.get("otras_enfermedades"):
-        enf_score += 5; enfermedades.append("Otras condiciones declaradas")
+        enf_score += 5
+        enfermedades.append("Otras condiciones declaradas")
     score += enf_score
     detalle["enfermedades"] = {
         "puntos": enf_score,
-        "descripcion": f"Enfermedades: {', '.join(enfermedades)}" if enfermedades else "Sin enfermedades declaradas"
+        "descripcion": f"Enfermedades: {', '.join(enfermedades)}"
+        if enfermedades
+        else "Sin enfermedades declaradas",
     }
 
     # 6. HÁBITOS ADICIONALES
@@ -185,18 +239,30 @@ def calcular_score_riesgo(usuario, cotizacion_data: dict) -> dict:
     if cotizacion_data.get("practica_deportes_riesgo"):
         hab_score += 15
     score += hab_score
-    detalle["habitos"] = {"puntos": hab_score, "descripcion": "Alcohol frecuente y/o deportes de riesgo"}
+    detalle["habitos"] = {
+        "puntos": hab_score,
+        "descripcion": "Alcohol frecuente y/o deportes de riesgo",
+    }
 
     # 7. CAPITAL SOLICITADO (a mayor capital, mayor riesgo de fraude/selección adversa)
     capital = float(cotizacion_data.get("capital_asegurado", 0))
     if capital >= 500_000:
         score += 10
-        detalle["capital"] = {"puntos": 10, "descripcion": f"Capital muy alto (≥$500k): revisión obligatoria"}
+        detalle["capital"] = {
+            "puntos": 10,
+            "descripcion": "Capital muy alto (≥$500k): revisión obligatoria",
+        }
     elif capital >= 200_000:
         score += 5
-        detalle["capital"] = {"puntos": 5, "descripcion": f"Capital alto (≥$200k): evaluación reforzada"}
+        detalle["capital"] = {
+            "puntos": 5,
+            "descripcion": "Capital alto (≥$200k): evaluación reforzada",
+        }
     else:
-        detalle["capital"] = {"puntos": 0, "descripcion": f"Capital dentro del rango estándar"}
+        detalle["capital"] = {
+            "puntos": 0,
+            "descripcion": "Capital dentro del rango estándar",
+        }
 
     # Limitar score máximo a 100
     score = min(score, 100)
@@ -212,43 +278,31 @@ def calcular_score_riesgo(usuario, cotizacion_data: dict) -> dict:
         nivel = "ALTO"
     else:
         nivel = "RECHAZADO"
-
     return {"score": score, "nivel": nivel, "detalle": detalle}
 
 
 # ---------------------------------------------------------------------------
 # CU10 — MOTOR ACTUARIAL (Cálculo de Prima)
 # ---------------------------------------------------------------------------
-
-def calcular_prima(plan, capital_asegurado, fecha_nacimiento, frecuencia_pago: str,
-                   nivel_riesgo: str, clausulas=None) -> dict:
+def calcular_prima(
+    plan,
+    capital_asegurado,
+    fecha_nacimiento,
+    frecuencia_pago: str,
+    nivel_riesgo: str,
+    clausulas=None,
+    recargo_medico_pct=Decimal("0"),
+) -> dict:
     """
-    CU10 — Calcula la prima de un seguro de vida.
-
-    Fórmula base:
-        Prima_base = (Capital / 1000) × Tasa_base_plan × Factor_edad
-
-    Ajustes aplicados:
-        + Sobrecargo de cláusulas adicionales (%)
-        + Ajuste por nivel de riesgo IA
-        × Factor de frecuencia de pago
-
-    Retorna:
-        {
-          "prima_base_anual": Decimal,
-          "prima_ajustada_anual": Decimal,
-          "prima_por_frecuencia": Decimal,
-          "factor_frecuencia_usado": str,
-          "detalle_calculo": dict,
-        }
+    CU10 + CU12 — Calcula la prima de un seguro de vida incluyendo ajuste médico.
     """
     capital = Decimal(str(capital_asegurado))
-    tasa_base = Decimal(str(plan.tasa_base))  # Por cada 1,000 USD
+    tasa_base = Decimal(str(plan.tasa_base))
 
     # 1. Prima base anual (actuarial puro)
     prima_base = (capital / Decimal("1000")) * tasa_base
 
-    # 2. Factor por edad (tabla mortalidad simplificada)
+    # 2. Factor por edad
     factor_edad = Decimal("1.00")
     if fecha_nacimiento:
         edad = _calcular_edad(fecha_nacimiento)
@@ -262,6 +316,7 @@ def calcular_prima(plan, capital_asegurado, fecha_nacimiento, frecuencia_pago: s
             factor_edad = Decimal("1.65")
         else:
             factor_edad = Decimal("2.10")
+
     prima_base = prima_base * factor_edad
 
     detalle = {
@@ -275,28 +330,41 @@ def calcular_prima(plan, capital_asegurado, fecha_nacimiento, frecuencia_pago: s
     sobrecargo_total = Decimal("0")
     if clausulas:
         for clausula in clausulas:
-            sobrecargo_total += Decimal(str(clausula.sobrecargo_porcentaje)) / Decimal("100")
+            sobrecargo_total += Decimal(str(clausula.sobrecargo_porcentaje)) / Decimal(
+                "100"
+            )
+
     prima_con_clausulas = prima_base * (1 + sobrecargo_total)
     detalle["sobrecargo_clausulas_pct"] = float(sobrecargo_total * 100)
-    detalle["prima_con_clausulas"] = float(prima_con_clausulas)
 
-    # 4. Ajuste por nivel de riesgo IA
+    # 4. Ajuste por nivel de riesgo IA (CU13)
     ajuste_riesgo = AJUSTE_PRIMA_POR_RIESGO.get(nivel_riesgo, Decimal("0.00"))
-    prima_ajustada = prima_con_clausulas * (1 + ajuste_riesgo)
-    detalle["ajuste_riesgo_pct"] = float(ajuste_riesgo * 100)
-    detalle["prima_ajustada_anual"] = float(prima_ajustada)
+    prima_ajustada_ia = prima_con_clausulas * (1 + ajuste_riesgo)
+    detalle["ajuste_riesgo_ia_pct"] = float(ajuste_riesgo * 100)
+
+    # --- NUEVO: 4.5 Ajuste por Dictamen Médico (CU12) ---
+    # Se aplica sobre la prima ya ajustada por la IA
+    factor_medico = recargo_medico_pct / Decimal("100")
+    prima_final_anual = prima_ajustada_ia * (1 + factor_medico)
+
+    detalle["ajuste_medico_pct"] = float(recargo_medico_pct)
+    detalle["prima_final_anual"] = float(prima_final_anual)
 
     # 5. Prima según frecuencia de pago
+    # El factor de frecuencia se aplica sobre la prima anual FINAL (IA + Médico)
     factor_frec = FACTOR_FRECUENCIA.get(frecuencia_pago, Decimal("0.090"))
-    prima_frecuencia = prima_ajustada * factor_frec
+    prima_frecuencia = prima_final_anual * factor_frec
+
     detalle["factor_frecuencia"] = float(factor_frec)
     detalle["prima_por_frecuencia"] = float(prima_frecuencia)
     detalle["frecuencia_pago"] = frecuencia_pago
 
     return {
-        "prima_base_anual":      prima_base.quantize(Decimal("0.01")),
-        "prima_ajustada_anual":  prima_ajustada.quantize(Decimal("0.01")),
-        "prima_por_frecuencia":  prima_frecuencia.quantize(Decimal("0.01")),
+        "prima_base_anual": prima_base.quantize(Decimal("0.01")),
+        "prima_ajustada_anual": prima_final_anual.quantize(
+            Decimal("0.01")
+        ),  # Ahora incluye el recargo médico
+        "prima_por_frecuencia": prima_frecuencia.quantize(Decimal("0.01")),
         "factor_frecuencia_usado": frecuencia_pago,
         "detalle_calculo": detalle,
     }
@@ -306,7 +374,10 @@ def calcular_prima(plan, capital_asegurado, fecha_nacimiento, frecuencia_pago: s
 # Recomendador Personalizado de Planes
 # ---------------------------------------------------------------------------
 
-def recomendar_planes(usuario, capital_objetivo, plazo_anios, frecuencia_pago, planes_disponibles):
+
+def recomendar_planes(
+    usuario, capital_objetivo, plazo_anios, frecuencia_pago, planes_disponibles
+):
     """
     Sugiere los planes más adecuados ordenados por idoneidad.
     Criterios:
@@ -319,7 +390,9 @@ def recomendar_planes(usuario, capital_objetivo, plazo_anios, frecuencia_pago, p
     for plan in planes_disponibles:
         if not plan.estado:
             continue
-        if not (plan.capital_minimo <= Decimal(str(capital_objetivo)) <= plan.capital_maximo):
+        if not (
+            plan.capital_minimo <= Decimal(str(capital_objetivo)) <= plan.capital_maximo
+        ):
             continue
         if not (plan.plazo_minimo_anios <= plazo_anios <= plan.plazo_maximo_anios):
             continue

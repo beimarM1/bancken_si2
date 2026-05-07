@@ -35,6 +35,8 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "django_extensions",
+    "drf_spectacular",
     "rest_framework_simplejwt",
     "rest_framework_simplejwt.token_blacklist",
     "usuarios",
@@ -47,6 +49,8 @@ INSTALLED_APPS = [
     "planes_de_seguro",
     "cotizaciones",
     "ordenes_medicas",
+    "polizas_de_seguro",
+    "reportes",
 ]
 
 MIDDLEWARE = [
@@ -141,7 +145,8 @@ AUTH_USER_MODEL = "usuarios.Usuario"
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
-    )
+    ),
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema", # <--- Agrega esta línea
 }
 
 SIMPLE_JWT = {
@@ -160,3 +165,11 @@ EMAIL_BACKEND = "anymail.backends.sendinblue.EmailBackend"
 
 # El remitente que tus usuarios verán (debe estar verificado en Brevo)
 DEFAULT_FROM_EMAIL = "seguroia.bolivia@gmail.com"
+
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'API de SegurIA',
+    'DESCRIPTION': 'Documentación interactiva de los endpoints del sistema',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+}

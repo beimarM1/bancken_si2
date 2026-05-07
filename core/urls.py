@@ -3,7 +3,7 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from rest_framework_simplejwt.views import TokenRefreshView
-
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 urlpatterns = [
     path('admin/', admin.site.urls),
 
@@ -27,8 +27,15 @@ urlpatterns = [
     path('api/', include('cotizaciones.urls')),
     # CU11, CU12 — Órdenes médicas y resultados
     path('api/', include('ordenes_medicas.urls')),
+    # Pólizas de Seguro
+    path('api/', include('polizas_de_seguro.urls')),
+    # Reportes Dinámicos Omnicanal
+    path('api/reportes/', include('reportes.urls')),
+    # Documentación de la API
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
 ]
 
 # Servir archivos media en modo desarrollo
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
