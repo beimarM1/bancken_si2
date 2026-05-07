@@ -20,6 +20,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+
 # SECURITY WARNING: don't run with debug turned on in production!
 # DEBUG = True
 DEBUG = os.getenv("DEBUG", "False") == "True"
@@ -45,7 +48,7 @@ INSTALLED_APPS = [
     "clientes",
     "agentes",
     "administrador",
-    'anymail',
+    "anymail",
     "planes_de_seguro",
     "cotizaciones",
     "ordenes_medicas",
@@ -55,8 +58,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    "corsheaders.middleware.CorsMiddleware",  
-    "whitenoise.middleware.WhiteNoiseMiddleware", 
+    "corsheaders.middleware.CorsMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -66,11 +69,9 @@ MIDDLEWARE = [
     "bitacoras.middleware.BitacoraMiddleware",
 ]
 CORS_ALLOWED_ORIGINS = [
-        "http://localhost:5173",
+    "http://localhost:5173",
     "https://seguroia.netlify.app",
-   # "http://seguroia.netlify.app/",
-
-
+    # "http://seguroia.netlify.app/",
 ]
 ROOT_URLCONF = "core.urls"
 
@@ -146,7 +147,7 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
-    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema", # <--- Agrega esta línea
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",  # <--- Agrega esta línea
 }
 
 SIMPLE_JWT = {
@@ -168,8 +169,8 @@ DEFAULT_FROM_EMAIL = "seguroia.bolivia@gmail.com"
 
 
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'API de SegurIA',
-    'DESCRIPTION': 'Documentación interactiva de los endpoints del sistema',
-    'VERSION': '1.0.0',
-    'SERVE_INCLUDE_SCHEMA': False,
+    "TITLE": "API de SegurIA",
+    "DESCRIPTION": "Documentación interactiva de los endpoints del sistema",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
 }
