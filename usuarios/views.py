@@ -11,6 +11,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth.models import Group, Permission
 from rest_framework.permissions import DjangoModelPermissions
+from tenants.mixins import TenantClienteMixin  # Importa tu mixin
 
 # Asegúrate de importar tus modelos y serializadores
 from .models import Usuario
@@ -200,9 +201,22 @@ class UpdateFCMTokenView(APIView):
         )
 
 
-class UsuarioViewSet(viewsets.ModelViewSet):
-    """API CRUD completo para administrar Usuarios"""
+# usuarios/views.py
+
+
+class UsuarioViewSet(TenantClienteMixin, viewsets.ModelViewSet):  # <-- Cambia esto
+    """API CRUD completo para administrar Usuarios de la Agencia"""
 
     queryset = Usuario.objects.all()
     serializer_class = UsuarioSerializer
-    permission_classes = [DjangoModelPermissions]
+    permission_classes = [IsAuthenticated, DjangoModelPermissions]
+
+    def get_queryset(self):
+        # El Mixin ya filtra por Tenant, pero aquí podemos filtrar por Rol si es necesario
+        qs = super().get_queryset()
+
+        # Ejemplo: Si no es superadmin, solo ve usuarios de su propia agencia
+        if not self.request.user.is_superuser:
+            return qs  # super().get_queryset() ya hace el filtro por tenant
+
+        return Usuario.objects.all()

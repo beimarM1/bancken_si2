@@ -29,6 +29,10 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
             "email": self.user.email,
             "nombre": f"{self.user.first_name} {self.user.last_name}".strip(),
             "ci": self.user.ci,
+            "tenant_slug": self.user.tenant.slug if self.user.tenant else None,
+            "tenant_nombre": self.user.tenant.nombre
+            if self.user.tenant
+            else "Admin Global",
         }
 
         grupos = self.user.groups.all()
@@ -58,8 +62,12 @@ class RegistroSerializer(serializers.ModelSerializer):
         ]
 
     def create(self, validated_data):
+        request = self.context.get("request")
+        tenant = getattr(request, "tenant", None)
         validated_data["password"] = make_password(validated_data.get("password"))
+        user = Usuario.objects.create(tenant=tenant, **validated_data)
         return super(RegistroSerializer, self).create(validated_data)
+
 
 """
 # No olvides importar tu modelo si no lo has hecho en esta sección
@@ -85,23 +93,33 @@ class UsuarioSerializer(serializers.ModelSerializer):
         extra_kwargs = {"password": {"write_only": True}}
 """
 
+
 class UsuarioSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
         fields = [
-            "id", "email", "username", "first_name", "last_name", 
-            "ci", "telefono", "direccion", "tipo_documento", "genero", 
-            "is_active", "groups"
+            "id",
+            "email",
+            "username",
+            "first_name",
+            "last_name",
+            "ci",
+            "telefono",
+            "direccion",
+            "tipo_documento",
+            "genero",
+            "is_active",
+            "groups",
         ]
-        extra_kwargs = {'password': {'write_only': True}}
+        extra_kwargs = {"password": {"write_only": True}}
 
     def to_representation(self, instance):
         # 1. Obtenemos la respuesta original (que trae los groups como lista de IDs)
         response = super().to_representation(instance)
-        
+
         # 2. Reemplazamos esa lista de IDs por una lista de objetos con el ID y el Nombre del rol
-        response['groups'] = [
+        response["groups"] = [
             {"id": group.id, "name": group.name} for group in instance.groups.all()
         ]
-        
+
         return response
