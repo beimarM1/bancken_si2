@@ -23,6 +23,10 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
+# Stripe Keys (SaaS Subscriptions)
+STRIPE_PUBLIC_KEY = os.getenv("STRIPE_PUBLIC_KEY", "pk_test_...")
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "sk_test_...")
+
 # SECURITY WARNING: don't run with debug turned on in production!
 # DEBUG = True
 DEBUG = os.getenv("DEBUG", "False") == "True"
@@ -54,6 +58,8 @@ INSTALLED_APPS = [
     "ordenes_medicas",
     "polizas_de_seguro",
     "reportes",
+    # --- Multi-Tenant SaaS ---
+    "tenants",
 ]
 
 MIDDLEWARE = [
@@ -66,6 +72,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # --- Multi-Tenant SaaS (debe ir ANTES de BitacoraMiddleware) ---
+    "tenants.middleware.TenantMiddleware",
     "bitacoras.middleware.BitacoraMiddleware",
 ]
 CORS_ALLOWED_ORIGINS = [
@@ -130,6 +138,9 @@ USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = "static/"
+STATICFILES_DIRS = [
+    os.path.join(BASE_DIR, "static"),
+]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Media files (archivos médicos, resultados de exámenes)

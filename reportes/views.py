@@ -17,6 +17,7 @@ from django.db import models
 from google import genai
 import json
 from django.conf import settings
+from tenants.mixins import TenantMixin  # Multi-Tenant SaaS
 
 
 # Arquitectura Segura: Lista blanca de modelos permitidos "app_label.Modelo"
@@ -30,7 +31,7 @@ WHITELIST_MODELS = [
 ]
 
 
-class ReporteMetadataView(APIView):
+class ReporteMetadataView(TenantMixin, APIView):
     """
     GET /api/reportes/metadata/
     Devuelve un diccionario con los modelos permitidos y sus campos disponibles.
@@ -40,6 +41,7 @@ class ReporteMetadataView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        self._get_tenant_or_403()
         metadata = {}
         for model_path in WHITELIST_MODELS:
             try:
@@ -70,7 +72,7 @@ class ReporteMetadataView(APIView):
         return Response(metadata, status=status.HTTP_200_OK)
 
 
-class ReporteDinamicoView(APIView):
+class ReporteDinamicoView(TenantMixin, APIView):
     """
     GET /api/reportes/
     Parámetros:
@@ -83,6 +85,7 @@ class ReporteDinamicoView(APIView):
 
     # 👇 ESTA LÍNEA (y todo lo de abajo) DEBE TENER SANGRÍA PARA ESTAR DENTRO DE LA CLASE
     def get(self, request):
+        tenant = self._get_tenant_or_403()
         modelo_query = request.GET.get("modelo", "").lower()
         export_format = request.GET.get("export", "json").lower()
         email_to = request.GET.get("email_to")
@@ -142,6 +145,10 @@ class ReporteDinamicoView(APIView):
                         filtros[key] = [valor_final]
                 else:
                     filtros[key] = valor_final
+
+        # Filtro explícito para Usuario (ya que no usa TenantManager)
+        if model_name in ["usuario", "cliente", "agente"]:
+            filtros["tenant"] = tenant
 
         try:
             queryset = Model.objects.filter(**filtros)
@@ -296,10 +303,11 @@ class ReporteVoiceIntentView(APIView):
 """
 
 
-class ReporteVoiceIntentView(APIView):
+class ReporteVoiceIntentView(TenantMixin, APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        self._get_tenant_or_403()
         text = request.data.get("text", "")
         if not text:
             return Response(

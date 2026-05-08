@@ -2,17 +2,20 @@ from rest_framework import viewsets
 from django.contrib.auth import get_user_model
 from .serializers import AgenteSerializer
 from rest_framework.permissions import DjangoModelPermissions, IsAuthenticated
+from tenants.mixins import TenantClienteMixin
 
 # Obtenemos nuestro modelo personalizado de Usuario
 Usuario = get_user_model()
 
-class AgenteViewSet(viewsets.ModelViewSet):
+
+class AgenteViewSet(TenantClienteMixin, viewsets.ModelViewSet):
+    queryset = Usuario.objects.all()
     serializer_class = AgenteSerializer
     permission_classes = [IsAuthenticated, DjangoModelPermissions]
 
     def get_queryset(self):
         """
-        Filtramos el modelo Usuario para que este ViewSet solo muestre 
-        a los que tienen el rol (grupo) de 'Agente'.
+        Filtra primero por tenant y luego por grupo 'Agente'.
         """
-        return Usuario.objects.filter(groups__name='Agente')
+        qs = super().get_queryset()
+        return qs.filter(groups__name="Agente")

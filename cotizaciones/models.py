@@ -1,11 +1,12 @@
 from django.db import models
 from django.contrib.auth import get_user_model
 from planes_de_seguro.models import PlanDeSeguro, ClausulaAdicional
+from tenants.models import TenantModel  # Multi-Tenant SaaS
 
 Usuario = get_user_model()
 
 
-class Cotizacion(models.Model):
+class Cotizacion(TenantModel):
     """
     CU10 — Motor de cotización (prima actuarial).
     CU13 — Evaluación de nivel de riesgo con IA (scoring).

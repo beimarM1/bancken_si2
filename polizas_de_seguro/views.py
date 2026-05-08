@@ -13,6 +13,7 @@ from .serializers import (
     ExpedienteDocumentacionSerializer,
 )
 from cotizaciones.models import Cotizacion
+from tenants.mixins import TenantMixin  # Multi-Tenant SaaS
 
 
 class TutorLegalViewSet(viewsets.ModelViewSet):
@@ -78,7 +79,7 @@ class ExpedienteDocumentacionViewSet(viewsets.ModelViewSet):
         )
 
 
-class PolizaViewSet(viewsets.ModelViewSet):
+class PolizaViewSet(TenantMixin, viewsets.ModelViewSet):
     queryset = Poliza.objects.all()
     serializer_class = PolizaSerializer
 
@@ -154,6 +155,7 @@ class PolizaViewSet(viewsets.ModelViewSet):
                 fecha_vencimiento = fecha_inicio + relativedelta(years=cotizacion.plazo_anios)
 
                 poliza = Poliza.objects.create(
+                    tenant=self._get_tenant_or_403(),
                     cotizacion=cotizacion,
                     numero_poliza=numero_poliza,
                     estado="ACTIVA",

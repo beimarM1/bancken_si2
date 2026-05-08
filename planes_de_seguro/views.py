@@ -8,13 +8,14 @@ from .serializers import (
     PlanDeSeguroListSerializer,
     ClausulaAdicionalSerializer,
 )
+from tenants.mixins import TenantMixin  # Multi-Tenant SaaS
 
 
 # ---------------------------------------------------------------------------
 # Planes de Seguro
 # ---------------------------------------------------------------------------
 
-class PlanDeSeguroListCreateView(generics.ListCreateAPIView):
+class PlanDeSeguroListCreateView(TenantMixin, generics.ListCreateAPIView):
     """
     GET  /api/planes/  → Lista todos los planes activos (público autenticado).
     POST /api/planes/  → Crea un nuevo plan (solo admin/staff).
@@ -43,7 +44,7 @@ class PlanDeSeguroListCreateView(generics.ListCreateAPIView):
         return [IsAuthenticated()]
 
 
-class PlanDeSeguroDetailView(generics.RetrieveUpdateDestroyAPIView):
+class PlanDeSeguroDetailView(TenantMixin, generics.RetrieveUpdateDestroyAPIView):
     """
     GET    /api/planes/{id}/  → Detalle completo del plan.
     PUT    /api/planes/{id}/  → Actualizar plan (solo admin).
@@ -66,7 +67,7 @@ class PlanDeSeguroDetailView(generics.RetrieveUpdateDestroyAPIView):
         return Response({"mensaje": "Plan desactivado correctamente."}, status=status.HTTP_200_OK)
 
 
-class ComparadorPlanesView(APIView):
+class ComparadorPlanesView(TenantMixin, APIView):
     """
     GET /api/planes/comparar/?ids=1,2,3
     Devuelve detalle completo de los planes indicados para comparación.
@@ -95,7 +96,7 @@ class ComparadorPlanesView(APIView):
 # Cláusulas Adicionales
 # ---------------------------------------------------------------------------
 
-class ClausulaListCreateView(generics.ListCreateAPIView):
+class ClausulaListCreateView(TenantMixin, generics.ListCreateAPIView):
     """
     GET  /api/clausulas/  → Lista cláusulas (activas por defecto).
     POST /api/clausulas/  → Crear cláusula (solo admin).
@@ -114,7 +115,7 @@ class ClausulaListCreateView(generics.ListCreateAPIView):
         return [IsAuthenticated()]
 
 
-class ClausulaDetailView(generics.RetrieveUpdateDestroyAPIView):
+class ClausulaDetailView(TenantMixin, generics.RetrieveUpdateDestroyAPIView):
     """
     GET/PUT/PATCH/DELETE /api/clausulas/{id}/
     """

@@ -29,6 +29,8 @@ urlpatterns = [
     path('api/', include('ordenes_medicas.urls')),
     # Pólizas de Seguro
     path('api/', include('polizas_de_seguro.urls')),
+    # --- Multi-Tenant SaaS: Registro de agencias ---
+    path('api/tenants/', include('tenants.urls')),
     # Reportes Dinámicos Omnicanal
     path('api/reportes/', include('reportes.urls')),
     # Documentación de la API

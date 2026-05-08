@@ -1,14 +1,10 @@
 from django.db import models
 from cotizaciones.models import Cotizacion
-from django.core.exceptions import (
-    ValidationError,
-)  # <-- Asegúrate de importar esto arriba
-from django.db.models import Sum  # <-- Y también esto
+from django.core.exceptions import ValidationError
+from django.db.models import Sum
+from tenants.models import TenantModel  # Multi-Tenant SaaS
 
 
-# ---------------------------------------------------------
-# 1. TABLA: TUTOR LEGAL (Se mantiene intacta)
-# ---------------------------------------------------------
 class TutorLegal(models.Model):
     nombre_completo = models.CharField(max_length=150)
     documento_identidad = models.CharField(max_length=20, unique=True)
@@ -24,7 +20,7 @@ class TutorLegal(models.Model):
 # ---------------------------------------------------------
 # 2. TABLA: PÓLIZA DE SEGURO (Optimizada para tu sistema)
 # ---------------------------------------------------------
-class Poliza(models.Model):
+class Poliza(TenantModel):
     """
     Gestionar póliza / Renovación de póliza.
     La póliza es el contrato final que nace de una Cotización aprobada.

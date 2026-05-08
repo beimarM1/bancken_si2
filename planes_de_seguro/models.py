@@ -1,8 +1,9 @@
 from django.db import models
 from tipo_de_seguro.models import TipoSeguro
+from tenants.models import TenantModel  # Multi-Tenant SaaS
 
 
-class PlanDeSeguro(models.Model):
+class PlanDeSeguro(TenantModel):
     TIPO_PLAN_CHOICES = [
         ("TEMPORAL",   "Vida Temporal"),
         ("ENTERA",     "Vida Entera"),

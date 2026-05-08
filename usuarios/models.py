@@ -41,5 +41,17 @@ class Usuario(AbstractUser):
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username"]
 
+    # --- Multi-Tenant SaaS ---
+    # null=True: El superusuario global no pertenece a ningún tenant.
+    # Los usuarios de agencias siempre tendrán tenant asignado al registrarse.
+    tenant = models.ForeignKey(
+        "tenants.Tenant",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="usuarios",
+        verbose_name="Agencia"
+    )
+
     def __str__(self):
-        return f"{self.email if self.email else self.username}"
+        return f"{self.email if self.email else self.username}"

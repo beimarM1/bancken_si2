@@ -90,7 +90,7 @@ def generate_html_table(queryset, model_name, fields=None):
 
     # Intentar cargar el logo generado
     logo_base64 = ""
-    logo_path = r"C:\Users\USUARIO\.gemini\antigravity\brain\c514d0bf-4169-47e6-a163-0278ca3629d8\seguria_logo_1778168946104.png"
+    logo_path = os.path.join(settings.BASE_DIR, "static", "img", "logo.png")
     if os.path.exists(logo_path):
         with open(logo_path, "rb") as image_file:
             logo_base64 = base64.b64encode(image_file.read()).decode("utf-8")

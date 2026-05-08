@@ -17,22 +17,23 @@ class BitacoraMiddleware(MiddlewareMixin):
     def _registrar_accion(self, request):
         ip = self._get_client_ip(request)
         usuario = self._get_user(request)
+        tenant = getattr(request, 'tenant', None)  # Multi-Tenant SaaS
         
         accion = self._determinar_accion(request)
         modulo = self._determinar_modulo(request)
         detalle = self._determinar_detalle(request, accion, modulo)
 
-        if accion: # Si detectamos que es una acción válida a registrar
+        if accion:
             try:
                 RegistroBitacora.objects.create(
                     usuario=usuario,
+                    tenant=tenant,
                     accion=accion,
                     modulo=modulo,
                     detalle=detalle,
                     ip=ip
                 )
             except Exception as e:
-                # Evitar que la bitácora tire abajo la app si falla
                 print(f"[Bitácora Middleware] Error al guardar registro: {e}")
 
     def _get_user(self, request):

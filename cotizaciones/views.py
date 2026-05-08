@@ -10,6 +10,7 @@ from .serializers import CalcularCotizacionSerializer, CotizacionSerializer
 from .motor import calcular_score_riesgo, calcular_prima, recomendar_planes
 from planes_de_seguro.models import PlanDeSeguro
 from planes_de_seguro.serializers import PlanDeSeguroListSerializer
+from tenants.mixins import TenantMixin  # Multi-Tenant SaaS
 
 DIAS_VALIDEZ_COTIZACION = 30  # La cotización expira a los 30 días
 
@@ -17,7 +18,7 @@ DIAS_VALIDEZ_COTIZACION = 30  # La cotización expira a los 30 días
 # ---------------------------------------------------------------------------
 # CU10 + CU13 — Calcular cotización (Motor actuarial + Scoring IA)
 # ---------------------------------------------------------------------------
-class CalcularCotizacionView(APIView):
+class CalcularCotizacionView(TenantMixin, APIView):
     """
     POST /api/cotizaciones/calcular/
 
@@ -33,6 +34,8 @@ class CalcularCotizacionView(APIView):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         data = serializer.validated_data
+        tenant = self._get_tenant_or_403()
+
 
         # Determinar el cliente: el que hace la petición o uno indicado por el staff
         cliente = data.get("cliente") or request.user
@@ -51,6 +54,7 @@ class CalcularCotizacionView(APIView):
         if resultado_riesgo["nivel"] == "RECHAZADO":
             # Creamos la cotización pero en estado RECHAZADA
             cotizacion = Cotizacion.objects.create(
+                tenant=tenant,
                 cliente=cliente,
                 plan=plan,
                 capital_asegurado=data["capital_asegurado"],
@@ -102,6 +106,7 @@ class CalcularCotizacionView(APIView):
 
         # ── Guardar cotización ─────────────────────────────────────────────
         cotizacion = Cotizacion.objects.create(
+            tenant=tenant,
             cliente=cliente,
             plan=plan,
             capital_asegurado=data["capital_asegurado"],
@@ -168,7 +173,7 @@ class CalcularCotizacionView(APIView):
 # ---------------------------------------------------------------------------
 # Listar cotizaciones
 # ---------------------------------------------------------------------------
-class CotizacionListView(generics.ListAPIView):
+class CotizacionListView(TenantMixin, generics.ListAPIView):
     """
     GET /api/cotizaciones/
     Clientes ven solo las suyas; staff ve todas.
@@ -190,7 +195,7 @@ class CotizacionListView(generics.ListAPIView):
 # ---------------------------------------------------------------------------
 # Detalle de una cotización
 # ---------------------------------------------------------------------------
-class CotizacionDetailView(generics.RetrieveAPIView):
+class CotizacionDetailView(TenantMixin, generics.RetrieveAPIView):
     """
     GET /api/cotizaciones/{id}/
     """
@@ -211,7 +216,7 @@ class CotizacionDetailView(generics.RetrieveAPIView):
 # ---------------------------------------------------------------------------
 # Aceptar cotización
 # ---------------------------------------------------------------------------
-class AceptarCotizacionView(APIView):
+class AceptarCotizacionView(TenantMixin, APIView):
     """
     POST /api/cotizaciones/{pk}/aceptar/
 
@@ -222,6 +227,7 @@ class AceptarCotizacionView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):
+        self._get_tenant_or_403()
         try:
             if request.user.is_staff:
                 cotizacion = Cotizacion.objects.get(pk=pk)
@@ -275,7 +281,7 @@ class AceptarCotizacionView(APIView):
 # ---------------------------------------------------------------------------
 # Recomendador personalizado de planes (IA)
 # ---------------------------------------------------------------------------
-class RecomendarPlanView(APIView):
+class RecomendarPlanView(TenantMixin, APIView):
     """
     GET /api/cotizaciones/recomendar/
     Query params: capital=100000&plazo=20&frecuencia=MENSUAL
@@ -284,6 +290,7 @@ class RecomendarPlanView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        self._get_tenant_or_403()
         try:
             capital = float(request.query_params.get("capital", 0))
             plazo = int(request.query_params.get("plazo", 10))
