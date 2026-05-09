@@ -60,6 +60,8 @@ INSTALLED_APPS = [
     "reportes",
     # --- Multi-Tenant SaaS ---
     "tenants",
+    # CU-Backup/Restore
+    "backups",
 ]
 
 MIDDLEWARE = [

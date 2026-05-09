@@ -33,6 +33,8 @@ urlpatterns = [
     path('api/tenants/', include('tenants.urls')),
     # Reportes Dinámicos Omnicanal
     path('api/reportes/', include('reportes.urls')),
+    # CU-Backup/Restore: Copias de seguridad y restauración
+    path('api/', include('backups.urls')),
     # Documentación de la API
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),

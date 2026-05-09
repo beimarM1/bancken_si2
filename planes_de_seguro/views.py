@@ -40,7 +40,7 @@ class PlanDeSeguroListCreateView(TenantMixin, generics.ListCreateAPIView):
 
     def get_permissions(self):
         if self.request.method == "POST":
-            return [IsAdminUser()]
+            return [IsAuthenticated()]
         return [IsAuthenticated()]
 
 
@@ -57,7 +57,7 @@ class PlanDeSeguroDetailView(TenantMixin, generics.RetrieveUpdateDestroyAPIView)
     def get_permissions(self):
         if self.request.method == "GET":
             return [IsAuthenticated()]
-        return [IsAdminUser()]
+        return [IsAuthenticated()]
 
     def destroy(self, request, *args, **kwargs):
         """Soft-delete: marcar como inactivo en lugar de borrar."""
@@ -111,7 +111,7 @@ class ClausulaListCreateView(TenantMixin, generics.ListCreateAPIView):
 
     def get_permissions(self):
         if self.request.method == "POST":
-            return [IsAdminUser()]
+            return [IsAuthenticated()]
         return [IsAuthenticated()]
 
 
@@ -125,4 +125,4 @@ class ClausulaDetailView(TenantMixin, generics.RetrieveUpdateDestroyAPIView):
     def get_permissions(self):
         if self.request.method == "GET":
             return [IsAuthenticated()]
-        return [IsAdminUser()]
+        return [IsAuthenticated()]
