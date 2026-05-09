@@ -3,6 +3,7 @@ from cotizaciones.models import Cotizacion
 from django.core.exceptions import ValidationError
 from django.db.models import Sum
 from tenants.models import TenantModel  # Multi-Tenant SaaS
+from django.utils import timezone
 
 
 class TutorLegal(models.Model):
@@ -178,3 +179,102 @@ class ExpedienteDocumentacion(models.Model):
         db_table = "expediente_documentacion"
         verbose_name = "Expediente de Documentación"
         verbose_name_plural = "Expedientes de Documentación"
+
+
+# ---------------------------------------------------------
+# 4. TABLA: RENOVACIÓN DE PÓLIZA (CU-18)
+# ---------------------------------------------------------
+class RenovacionPoliza(models.Model):
+    """
+    CU-18 — Renovación de póliza.
+    Registra el historial de solicitudes de renovación sobre una póliza existente.
+    Al aprobarse, genera automáticamente una nueva Póliza y marca la original
+    con estado 'RENOVADA'.
+    """
+
+    ESTADO_RENOVACION = [
+        ("PENDIENTE", "Pendiente de revisión"),
+        ("APROBADA", "Aprobada — Nueva póliza generada"),
+        ("RECHAZADA", "Rechazada"),
+    ]
+
+    # --- Relaciones ---
+    poliza_original = models.ForeignKey(
+        Poliza,
+        on_delete=models.PROTECT,
+        related_name="renovaciones",
+        help_text="Póliza que se desea renovar",
+    )
+    poliza_nueva = models.OneToOneField(
+        Poliza,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="renovacion_origen",
+        help_text="Nueva póliza generada al aprobar la renovación",
+    )
+    agente_tramitador = models.ForeignKey(
+        "usuarios.Usuario",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="renovaciones_gestionadas",
+        help_text="Agente o administrador que procesó la renovación",
+    )
+
+    # --- Datos de la solicitud ---
+    estado = models.CharField(
+        max_length=15,
+        choices=ESTADO_RENOVACION,
+        default="PENDIENTE",
+    )
+    motivo_solicitud = models.TextField(
+        help_text="Razón por la que el cliente solicita la renovación",
+    )
+    observaciones_analista = models.TextField(
+        blank=True,
+        null=True,
+        help_text="Notas del analista al aprobar o rechazar",
+    )
+
+    # --- Condiciones de la nueva póliza ---
+    nuevo_plazo_anios = models.PositiveIntegerField(
+        default=1,
+        help_text="Duración en años de la nueva póliza renovada",
+    )
+    nueva_prima_facturada = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Prima que se facturará en la nueva póliza (puede incluir ajuste por antigüedad)",
+    )
+    porcentaje_ajuste_prima = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=0,
+        help_text="Porcentaje de ajuste aplicado sobre la prima original al renovar (ej: 5 = +5%)",
+    )
+
+    # --- Fechas de control ---
+    fecha_solicitud = models.DateTimeField(
+        default=timezone.now,
+        help_text="Fecha en que se registró la solicitud de renovación",
+    )
+    fecha_resolucion = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="Fecha en que el analista aprobó o rechazó la renovación",
+    )
+
+    def __str__(self):
+        return (
+            f"Renovación #{self.pk} | Póliza {self.poliza_original.numero_poliza} "
+            f"| {self.get_estado_display()}"
+        )
+
+    class Meta:
+        db_table = "renovacion_poliza"
+        verbose_name = "Renovación de Póliza"
+        verbose_name_plural = "Renovaciones de Póliza"
+        ordering = ["-fecha_solicitud"]

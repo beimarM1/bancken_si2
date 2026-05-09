@@ -1,16 +1,21 @@
 from django.db import transaction
 from django.utils.crypto import get_random_string
-from datetime import date
+from django.utils import timezone
+from datetime import date, timedelta
 from dateutil.relativedelta import relativedelta
 from rest_framework import viewsets, status
 from rest_framework.response import Response
 from rest_framework.decorators import action
-from .models import Poliza, Beneficiario, TutorLegal, ExpedienteDocumentacion
+from .models import Poliza, Beneficiario, TutorLegal, ExpedienteDocumentacion, RenovacionPoliza
 from .serializers import (
     PolizaSerializer,
     BeneficiarioSerializer,
     TutorLegalSerializer,
     ExpedienteDocumentacionSerializer,
+    RenovacionPolizaSerializer,
+    SolicitudRenovacionSerializer,
+    AprobarRenovacionSerializer,
+    RechazarRenovacionSerializer,
 )
 from cotizaciones.models import Cotizacion
 from tenants.mixins import TenantMixin  # Multi-Tenant SaaS
@@ -207,3 +212,235 @@ class PolizaViewSet(TenantMixin, viewsets.ModelViewSet):
                 {"error": f"Error crítico en la emisión: {str(e)}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+    # ─────────────────────────────────────────────────────────
+    # CU-18 — Acciones de Renovación en PolizaViewSet
+    # ─────────────────────────────────────────────────────────
+
+    @action(detail=False, methods=["get"], url_path="proximas_a_vencer")
+    def proximas_a_vencer(self, request):
+        """
+        GET /api/polizas/proximas_a_vencer/?dias=30
+        Lista las pólizas ACTIVAS cuya fecha de vencimiento está dentro
+        del número de días indicado (por defecto 30).
+        Útil para alertas proactivas de renovación.
+        """
+        dias = int(request.query_params.get("dias", 30))
+        hoy = date.today()
+        limite = hoy + timedelta(days=dias)
+
+        polizas_qs = self.get_queryset().filter(
+            estado="ACTIVA",
+            fecha_vencimiento__gte=hoy,
+            fecha_vencimiento__lte=limite,
+        ).order_by("fecha_vencimiento")
+
+        serializer = self.get_serializer(polizas_qs, many=True)
+        return Response(
+            {
+                "dias_consultados": dias,
+                "total": polizas_qs.count(),
+                "polizas": serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    @action(detail=True, methods=["post"], url_path="solicitar_renovacion")
+    def solicitar_renovacion(self, request, pk=None):
+        """
+        POST /api/polizas/{id}/solicitar_renovacion/
+        El cliente o agente solicita la renovación de una póliza activa o vencida.
+        Crea una RenovacionPoliza en estado PENDIENTE.
+        Body: { "motivo_solicitud": "...", "nuevo_plazo_anios": 1 }
+        """
+        poliza = self.get_object()
+
+        # Validar que la póliza esté en estado renovable
+        if poliza.estado not in ("ACTIVA", "VENCIDA"):
+            return Response(
+                {
+                    "error": (
+                        f"No se puede solicitar renovación de una póliza en estado '{poliza.estado}'. "
+                        "Solo se permiten pólizas ACTIVA o VENCIDA."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Verificar que no haya ya una solicitud PENDIENTE para esta póliza
+        if poliza.renovaciones.filter(estado="PENDIENTE").exists():
+            return Response(
+                {"error": "Ya existe una solicitud de renovación PENDIENTE para esta póliza."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = SolicitudRenovacionSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        renovacion = RenovacionPoliza.objects.create(
+            poliza_original=poliza,
+            motivo_solicitud=serializer.validated_data["motivo_solicitud"],
+            nuevo_plazo_anios=serializer.validated_data.get("nuevo_plazo_anios", 1),
+            estado="PENDIENTE",
+        )
+
+        return Response(
+            {
+                "mensaje": "Solicitud de renovación registrada. Pendiente de revisión por un analista.",
+                "renovacion_id": renovacion.id,
+                "poliza": poliza.numero_poliza,
+                "estado": renovacion.get_estado_display(),
+                "fecha_solicitud": renovacion.fecha_solicitud,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+# ─────────────────────────────────────────────────────────
+# CU-18 — ViewSet dedicado para gestionar Renovaciones
+# ─────────────────────────────────────────────────────────
+
+class RenovacionPolizaViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    ViewSet de solo lectura (list / retrieve) para el historial de renovaciones.
+    Las acciones de escritura (aprobar / rechazar) son endpoints personalizados.
+    """
+    queryset = RenovacionPoliza.objects.select_related(
+        "poliza_original", "poliza_nueva", "agente_tramitador"
+    ).all()
+    serializer_class = RenovacionPolizaSerializer
+
+    @action(detail=True, methods=["post"])
+    def aprobar(self, request, pk=None):
+        """
+        POST /api/renovaciones/{id}/aprobar/
+        El administrador aprueba la solicitud de renovación.
+        Se genera una nueva Póliza clonando la original y se marcan
+        la póliza antigua como RENOVADA y la renovación como APROBADA.
+        Body: { "observaciones_analista": "...", "porcentaje_ajuste_prima": 5 }
+        """
+        renovacion = self.get_object()
+
+        if renovacion.estado != "PENDIENTE":
+            return Response(
+                {"error": f"Esta renovación ya fue procesada (estado: {renovacion.get_estado_display()})."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = AprobarRenovacionSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        datos = serializer.validated_data
+        poliza_original = renovacion.poliza_original
+
+        try:
+            with transaction.atomic():
+                # 1. Calcular la nueva prima con ajuste porcentual
+                pct_ajuste = float(datos.get("porcentaje_ajuste_prima", 0))
+                prima_original = float(poliza_original.prima_final_facturada)
+                nueva_prima = prima_original * (1 + pct_ajuste / 100)
+
+                # 2. Calcular fechas de la nueva póliza
+                # La nueva vigencia empieza justo al vencer la anterior (o desde hoy si ya venció)
+                hoy = date.today()
+                fecha_inicio_nueva = max(poliza_original.fecha_vencimiento, hoy)
+                plazo = renovacion.nuevo_plazo_anios
+                fecha_vencimiento_nueva = fecha_inicio_nueva + relativedelta(years=plazo)
+
+                # 3. Crear la nueva Póliza
+                nuevo_numero = (
+                    f"POL-REN-{poliza_original.numero_poliza}-{get_random_string(4).upper()}"
+                )
+                nueva_poliza = Poliza.objects.create(
+                    tenant=poliza_original.tenant,
+                    cotizacion=poliza_original.cotizacion,
+                    numero_poliza=nuevo_numero,
+                    estado="ACTIVA",
+                    fecha_inicio_vigencia=fecha_inicio_nueva,
+                    fecha_vencimiento=fecha_vencimiento_nueva,
+                    prima_final_facturada=round(nueva_prima, 2),
+                )
+
+                # 4. Clonar beneficiarios de la póliza original a la nueva
+                for beneficiario in poliza_original.beneficiarios.all():
+                    Beneficiario.objects.create(
+                        poliza=nueva_poliza,
+                        tutor_legal=beneficiario.tutor_legal,
+                        nombre_completo=beneficiario.nombre_completo,
+                        documento_identidad=beneficiario.documento_identidad,
+                        fecha_nacimiento=beneficiario.fecha_nacimiento,
+                        parentesco=beneficiario.parentesco,
+                        porcentaje_asignado=beneficiario.porcentaje_asignado,
+                    )
+
+                # 5. Marcar la póliza original como RENOVADA
+                poliza_original.estado = "RENOVADA"
+                poliza_original.save(update_fields=["estado"])
+
+                # 6. Actualizar la Renovación con el resultado
+                renovacion.estado = "APROBADA"
+                renovacion.poliza_nueva = nueva_poliza
+                renovacion.agente_tramitador = request.user if request.user.is_authenticated else None
+                renovacion.observaciones_analista = datos.get("observaciones_analista", "")
+                renovacion.porcentaje_ajuste_prima = pct_ajuste
+                renovacion.nueva_prima_facturada = round(nueva_prima, 2)
+                renovacion.fecha_resolucion = timezone.now()
+                renovacion.save()
+
+            return Response(
+                {
+                    "mensaje": "Renovación aprobada. Nueva póliza generada con éxito.",
+                    "renovacion_id": renovacion.id,
+                    "poliza_original": poliza_original.numero_poliza,
+                    "poliza_nueva": nueva_poliza.numero_poliza,
+                    "nueva_prima": round(nueva_prima, 2),
+                    "vigencia_nueva": {
+                        "inicio": fecha_inicio_nueva,
+                        "vencimiento": fecha_vencimiento_nueva,
+                    },
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        except Exception as e:
+            return Response(
+                {"error": f"Error al aprobar la renovación: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    @action(detail=True, methods=["post"])
+    def rechazar(self, request, pk=None):
+        """
+        POST /api/renovaciones/{id}/rechazar/
+        El administrador rechaza la solicitud de renovación con un motivo obligatorio.
+        Body: { "observaciones_analista": "Motivo del rechazo..." }
+        """
+        renovacion = self.get_object()
+
+        if renovacion.estado != "PENDIENTE":
+            return Response(
+                {"error": f"Esta renovación ya fue procesada (estado: {renovacion.get_estado_display()})."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = RechazarRenovacionSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        renovacion.estado = "RECHAZADA"
+        renovacion.observaciones_analista = serializer.validated_data["observaciones_analista"]
+        renovacion.agente_tramitador = request.user if request.user.is_authenticated else None
+        renovacion.fecha_resolucion = timezone.now()
+        renovacion.save()
+
+        return Response(
+            {
+                "mensaje": "Renovación rechazada.",
+                "renovacion_id": renovacion.id,
+                "poliza": renovacion.poliza_original.numero_poliza,
+                "motivo": renovacion.observaciones_analista,
+            },
+            status=status.HTTP_200_OK,
+        )

@@ -14,10 +14,11 @@ from .services import (
 from django.db import models
 
 ##import re
-from google import genai
+# Nota: google-genai se importa de forma lazy dentro del método para no romper el arranque
 import json
 from django.conf import settings
 from tenants.mixins import TenantMixin  # Multi-Tenant SaaS
+
 
 
 # Arquitectura Segura: Lista blanca de modelos permitidos "app_label.Modelo"
@@ -316,6 +317,13 @@ class ReporteVoiceIntentView(TenantMixin, APIView):
             )
 
         # 1. Configuración del Cliente con el nuevo SDK
+        try:
+            from google import genai
+        except ImportError:
+            return Response(
+                {"error": "El módulo google-generativeai no está instalado en el servidor."},
+                status=status.HTTP_501_NOT_IMPLEMENTED,
+            )
         client = genai.Client(api_key=settings.GEMINI_API_KEY)
 
         # 2. System Prompt Refinado

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Poliza, Beneficiario, TutorLegal, ExpedienteDocumentacion
+from .models import Poliza, Beneficiario, TutorLegal, ExpedienteDocumentacion, RenovacionPoliza
 
 
 class TutorLegalSerializer(serializers.ModelSerializer):
@@ -72,3 +72,106 @@ class PolizaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Poliza
         fields = "__all__"
+
+
+# ─────────────────────────────────────────────────────────
+# CU-18 — Renovación de Póliza
+# ─────────────────────────────────────────────────────────
+
+class RenovacionPolizaSerializer(serializers.ModelSerializer):
+    """
+    Serializer completo para consultar el historial de una renovación.
+    Incluye datos de la póliza original y de la nueva póliza generada.
+    """
+    poliza_original_numero = serializers.CharField(
+        source="poliza_original.numero_poliza", read_only=True
+    )
+    poliza_nueva_numero = serializers.CharField(
+        source="poliza_nueva.numero_poliza", read_only=True, default=None
+    )
+    estado_display = serializers.CharField(
+        source="get_estado_display", read_only=True
+    )
+
+    class Meta:
+        model = RenovacionPoliza
+        fields = [
+            "id",
+            "poliza_original",
+            "poliza_original_numero",
+            "poliza_nueva",
+            "poliza_nueva_numero",
+            "agente_tramitador",
+            "estado",
+            "estado_display",
+            "motivo_solicitud",
+            "observaciones_analista",
+            "nuevo_plazo_anios",
+            "nueva_prima_facturada",
+            "porcentaje_ajuste_prima",
+            "fecha_solicitud",
+            "fecha_resolucion",
+        ]
+        read_only_fields = [
+            "poliza_nueva",
+            "poliza_nueva_numero",
+            "agente_tramitador",
+            "estado",
+            "estado_display",
+            "nueva_prima_facturada",
+            "fecha_solicitud",
+            "fecha_resolucion",
+        ]
+
+
+class SolicitudRenovacionSerializer(serializers.Serializer):
+    """
+    Serializer liviano para validar la solicitud inicial del cliente/agente
+    al pedir renovar una póliza (POST /api/polizas/{id}/solicitar_renovacion/).
+    """
+    motivo_solicitud = serializers.CharField(
+        required=True,
+        min_length=10,
+        help_text="Descripción del motivo de renovación (mínimo 10 caracteres)",
+    )
+    nuevo_plazo_anios = serializers.IntegerField(
+        required=False,
+        default=1,
+        min_value=1,
+        max_value=30,
+        help_text="Nuevo plazo en años para la póliza renovada (1-30)",
+    )
+
+
+class AprobarRenovacionSerializer(serializers.Serializer):
+    """
+    Serializer para que el administrador apruebe una renovación pendiente
+    (POST /api/renovaciones/{id}/aprobar/).
+    """
+    observaciones_analista = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Notas adicionales del analista (opcional)",
+    )
+    porcentaje_ajuste_prima = serializers.DecimalField(
+        required=False,
+        max_digits=5,
+        decimal_places=2,
+        default=0,
+        min_value=0,
+        max_value=100,
+        help_text="Porcentaje de incremento sobre la prima original (0 = sin ajuste)",
+    )
+
+
+class RechazarRenovacionSerializer(serializers.Serializer):
+    """
+    Serializer para que el administrador rechace una renovación pendiente
+    (POST /api/renovaciones/{id}/rechazar/).
+    """
+    observaciones_analista = serializers.CharField(
+        required=True,
+        min_length=5,
+        help_text="Motivo del rechazo (obligatorio)",
+    )
