@@ -83,6 +83,20 @@ CORS_ALLOWED_ORIGINS = [
     "https://seguroia.netlify.app",
     # "http://seguroia.netlify.app/",
 ]
+
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+    'x-tenant-slug',
+]
+
 ROOT_URLCONF = "core.urls"
 
 TEMPLATES = [
