@@ -43,9 +43,9 @@ class CreateCheckoutSessionView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        domain_url = (
-            "http://localhost:3000"  # Cambiar por la URL de tu frontend en producción
-        )
+        # URL del frontend (cambiar según el entorno)
+        domain_url = "https://seguroia.netlify.app"  # Producción
+        # domain_url = "http://localhost:3000"  # Desarrollo local
 
         try:
             checkout_session = stripe.checkout.Session.create(
@@ -59,8 +59,8 @@ class CreateCheckoutSessionView(APIView):
                 mode="subscription",
                 # Pasamos el {CHECKOUT_SESSION_ID} en la URL para que el frontend lo capture al volver
                 success_url=domain_url
-                + "/dashboard/suscripcion?exito=true&session_id={CHECKOUT_SESSION_ID}",
-                cancel_url=domain_url + "/dashboard/suscripcion?cancelado=true",
+                + "/verificar-pago?session_id={CHECKOUT_SESSION_ID}",
+                cancel_url=domain_url + "/planes-saas",
                 client_reference_id=str(tenant.id),
                 customer_email=request.user.email,
             )
