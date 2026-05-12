@@ -95,6 +95,7 @@ CORS_ALLOW_HEADERS = [
     'x-csrftoken',
     'x-requested-with',
     'x-tenant-slug',
+    'x-master-password',
 ]
 
 ROOT_URLCONF = "core.urls"
