@@ -1,2 +1,1 @@
-release: python manage.py migrate
-web: gunicorn --timeout 120 core.wsgi
+web: python manage.py migrate && gunicorn --timeout 120 core.wsgi
