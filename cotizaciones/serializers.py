@@ -7,6 +7,11 @@ from planes_de_seguro.serializers import (
     ClausulaAdicionalSerializer,
 )
 
+# Importación diferida para evitar circular imports
+def get_expediente_serializer():
+    from polizas_de_seguro.serializers import ExpedienteDocumentacionSerializer
+    return ExpedienteDocumentacionSerializer
+
 Usuario = get_user_model()
 
 
@@ -116,6 +121,22 @@ class CotizacionSerializer(serializers.ModelSerializer):
         source="cliente.get_full_name", read_only=True
     )
     cliente_email = serializers.CharField(source="cliente.email", read_only=True)
+    expediente = serializers.SerializerMethodField()
+
+    def get_expediente(self, obj):
+        """Incluye el expediente KYC anidado si existe."""
+        try:
+            exp = obj.expediente
+            return {
+                "id": exp.id,
+                "validado_por_analista": exp.validado_por_analista,
+                "observaciones_analista": exp.observaciones_analista,
+                "ci_anverso_url": exp.ci_anverso_url,
+                "ci_reverso_url": exp.ci_reverso_url,
+                "domicilio_url": exp.domicilio_url,
+            }
+        except Exception:
+            return None
 
     class Meta:
         model = Cotizacion
@@ -144,9 +165,7 @@ class CotizacionSerializer(serializers.ModelSerializer):
             "prima_base_anual",
             "prima_ajustada_anual",
             "prima_por_frecuencia",
-            # --- NUEVO CAMPO ---
             "recargo_medico_aplicado",
-            # -------------------
             # Resultados IA
             "score_riesgo",
             "nivel_riesgo",
@@ -158,6 +177,8 @@ class CotizacionSerializer(serializers.ModelSerializer):
             "fecha_creacion",
             "fecha_expiracion",
             "notas",
+            # Expediente KYC anidado
+            "expediente",
         ]
         read_only_fields = [
             "prima_base_anual",

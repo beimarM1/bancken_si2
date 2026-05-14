@@ -185,7 +185,7 @@ class CotizacionListView(TenantMixin, generics.ListAPIView):
     def get_queryset(self):
         user = self.request.user
         qs = Cotizacion.objects.select_related("cliente", "plan").prefetch_related(
-            "clausulas_adicionales"
+            "clausulas_adicionales", "expediente"
         )
         if user.is_staff:
             return qs
@@ -206,7 +206,7 @@ class CotizacionDetailView(TenantMixin, generics.RetrieveAPIView):
     def get_queryset(self):
         user = self.request.user
         qs = Cotizacion.objects.select_related("cliente", "plan").prefetch_related(
-            "clausulas_adicionales"
+            "clausulas_adicionales", "expediente"
         )
         if user.is_staff:
             return qs
