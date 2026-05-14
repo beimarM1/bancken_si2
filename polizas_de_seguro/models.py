@@ -35,10 +35,10 @@ class Poliza(TenantModel):
         ("CANCELADA", "Cancelada"),
     ]
 
-    # ¡LA CONEXIÓN MAESTRA! Una póliza viene de una única cotización.
-    # A través de esto tienes acceso al cliente, plan, cláusulas, IA y frecuencias.
-    cotizacion = models.OneToOneField(
-        Cotizacion, on_delete=models.PROTECT, related_name="poliza_emitida"
+    # Una póliza viene de una cotización. Al renovar, la nueva póliza
+    # referencia la misma cotización (por eso usamos ForeignKey, no OneToOne).
+    cotizacion = models.ForeignKey(
+        Cotizacion, on_delete=models.PROTECT, related_name="polizas"
     )
 
     numero_poliza = models.CharField(max_length=50, unique=True)

@@ -128,9 +128,10 @@ class PolizaViewSet(TenantMixin, viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        if hasattr(cotizacion, "poliza_emitida"):
+        # Verificar que no exista ya una póliza ACTIVA para esta cotización
+        if cotizacion.polizas.filter(estado__in=["ACTIVA", "SUSPENDIDA"]).exists():
             return Response(
-                {"error": "Esta cotización ya tiene una póliza emitida"},
+                {"error": "Esta cotización ya tiene una póliza activa emitida"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
