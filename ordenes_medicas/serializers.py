@@ -32,6 +32,7 @@ class DictamenMedicoSerializer(serializers.ModelSerializer):
 class OrdenMedicaSerializer(serializers.ModelSerializer):
     estado_display      = serializers.CharField(source="get_estado_display", read_only=True)
     cliente_nombre      = serializers.CharField(source="cliente.get_full_name", read_only=True)
+    cliente_email       = serializers.CharField(source="cliente.email", read_only=True)
     resultados          = ResultadoMedicoSerializer(many=True, read_only=True)
     dictamen            = DictamenMedicoSerializer(read_only=True)
     total_resultados    = serializers.SerializerMethodField()
@@ -39,7 +40,7 @@ class OrdenMedicaSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrdenMedica
         fields = [
-            "id", "cotizacion", "cliente", "cliente_nombre",
+            "id", "cotizacion", "cliente", "cliente_nombre", "cliente_email",
             "examenes_requeridos", "estado", "estado_display",
             "fecha_generacion", "fecha_limite", "notas_adicionales",
             "resultados", "dictamen", "total_resultados",
@@ -57,13 +58,14 @@ class OrdenMedicaListSerializer(serializers.ModelSerializer):
     """Serializer ligero para listados."""
     estado_display   = serializers.CharField(source="get_estado_display", read_only=True)
     cliente_nombre   = serializers.CharField(source="cliente.get_full_name", read_only=True)
+    cliente_email    = serializers.CharField(source="cliente.email", read_only=True)
     total_examenes   = serializers.SerializerMethodField()
     total_resultados = serializers.SerializerMethodField()
 
     class Meta:
         model = OrdenMedica
         fields = [
-            "id", "cotizacion", "cliente", "cliente_nombre",
+            "id", "cotizacion", "cliente", "cliente_nombre", "cliente_email",
             "estado", "estado_display", "fecha_generacion",
             "fecha_limite", "total_examenes", "total_resultados",
         ]
