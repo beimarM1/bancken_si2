@@ -167,7 +167,7 @@ class BackupMediaView(APIView):
                 f"({archivos_incluidos} archivos)"
             )
 
-            response = HttpResponse(zip_buffer.read(), content_type="application/zip")
+            response = HttpResponse(zip_buffer.getvalue(), content_type="application/zip")
             response["Content-Disposition"] = f'attachment; filename="{filename}"'
             response["X-Files-Count"] = str(archivos_incluidos)
             return response
