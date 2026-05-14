@@ -41,7 +41,17 @@ class CrearBackupView(APIView):
     Solo accesible para administradores.
     """
 
-    permission_classes = [IsAuthenticated, IsAdminUser]
+    # Permitimos tanto a Staff (Global) como a AdminAgencia
+    permission_classes = [IsAuthenticated]
+
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        is_admin_agencia = request.user.groups.filter(name='AdminAgencia').exists()
+        if not request.user.is_staff and not is_admin_agencia:
+            self.permission_denied(
+                request, message="No tiene permisos para gestionar copias de seguridad."
+            )
+
 
     def post(self, request):
         descripcion = request.data.get("descripcion", "Backup manual")
@@ -107,7 +117,16 @@ class BackupMediaView(APIView):
     en ese caso este endpoint no es necesario.
     """
 
-    permission_classes = [IsAuthenticated, IsAdminUser]
+    permission_classes = [IsAuthenticated]
+
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        is_admin_agencia = request.user.groups.filter(name='AdminAgencia').exists()
+        if not request.user.is_staff and not is_admin_agencia:
+            self.permission_denied(
+                request, message="No tiene permisos para gestionar copias de seguridad."
+            )
+
 
     def post(self, request):
         import os
@@ -169,7 +188,16 @@ class RestaurarBackupView(APIView):
     Solo accesible para administradores.
     """
 
-    permission_classes = [IsAuthenticated, IsAdminUser]
+    permission_classes = [IsAuthenticated]
+
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        is_admin_agencia = request.user.groups.filter(name='AdminAgencia').exists()
+        if not request.user.is_staff and not is_admin_agencia:
+            self.permission_denied(
+                request, message="No tiene permisos para gestionar copias de seguridad."
+            )
+
 
     def post(self, request):
         backup_id = request.data.get("backup_id")
@@ -248,7 +276,16 @@ class ListarBackupsView(APIView):
     Solo accesible para administradores.
     """
 
-    permission_classes = [IsAuthenticated, IsAdminUser]
+    permission_classes = [IsAuthenticated]
+
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        is_admin_agencia = request.user.groups.filter(name='AdminAgencia').exists()
+        if not request.user.is_staff and not is_admin_agencia:
+            self.permission_denied(
+                request, message="No tiene permisos para gestionar copias de seguridad."
+            )
+
 
     def get(self, request):
         backups = BackupRecord.objects.all().values(
@@ -262,6 +299,7 @@ class ListarBackupsView(APIView):
 
         data = []
         for b in backups:
+            tamanio_raw = b["tamanio_bytes"] or 0
             data.append(
                 {
                     "id": b["id"],
@@ -270,11 +308,12 @@ class ListarBackupsView(APIView):
                     "creado_en": b["creado_en"].strftime("%Y-%m-%d %H:%M:%S UTC")
                     if b["creado_en"]
                     else None,
-                    "tamanio_kb": round(b["tamanio_bytes"] / 1024, 2),
+                    "tamanio_kb": round(tamanio_raw / 1024, 2),
                     "creado_por": b["creado_por__email"] or "Sistema (automático)",
                     "url_descarga": f"/api/backups/{b['id']}/descargar/",
                 }
             )
+
 
         return Response(
             {
@@ -295,7 +334,16 @@ class DescargarBackupView(APIView):
     Solo accesible para administradores.
     """
 
-    permission_classes = [IsAuthenticated, IsAdminUser]
+    permission_classes = [IsAuthenticated]
+
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        is_admin_agencia = request.user.groups.filter(name='AdminAgencia').exists()
+        if not request.user.is_staff and not is_admin_agencia:
+            self.permission_denied(
+                request, message="No tiene permisos para gestionar copias de seguridad."
+            )
+
 
     def get(self, request, pk):
         try:
