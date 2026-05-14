@@ -78,6 +78,7 @@ class CrearBackupView(APIView):
 
             # Guardar en la BD para historial
             registro = BackupRecord.objects.create(
+                tenant=request.tenant,
                 tipo="manual",
                 descripcion=descripcion,
                 contenido_json=contenido,

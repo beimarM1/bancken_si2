@@ -1,11 +1,12 @@
 from django.db import models
+from tenants.models import TenantModel
 
 
-class BackupRecord(models.Model):
+class BackupRecord(TenantModel):
     """
     Almacena copias de seguridad de la base de datos directamente en PostgreSQL.
-    De este modo los backups son persistentes incluso en servidores cloud efímeros
-    (Render, Railway, Fly.io, etc.) donde el sistema de archivos se borra al reiniciar.
+    De este modo los backups son persistentes incluso en servidores cloud efímeros.
+    Hereda de TenantModel para que cada agencia gestione sus propios respaldos.
     """
 
     TIPO_CHOICES = [
