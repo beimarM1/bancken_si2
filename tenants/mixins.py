@@ -22,6 +22,13 @@ class TenantMixin:
     """
 
     def _get_tenant_or_403(self):
+        # Si es superadmin y no manda tenant, lo dejamos pasar como "SUPERADMIN"
+        if hasattr(self, 'request') and getattr(self.request, 'user', None) and self.request.user.is_superuser:
+            tenant = getattr(self.request, "tenant", None)
+            if tenant:
+                return tenant
+            return "SUPERADMIN"
+
         tenant = getattr(self.request, "tenant", None)
 
         # 1. Verificar que el tenant exista en el request
@@ -44,6 +51,10 @@ class TenantMixin:
         """Filtra automáticamente el queryset por el tenant del request."""
         tenant = self._get_tenant_or_403()
         qs = super().get_queryset()
+        
+        if tenant == "SUPERADMIN":
+            return qs
+
         # Re-aplicar el filtro de tenant por seguridad.
         # Esto soluciona el problema de los atributos 'queryset' estáticos en DRF
         # que se evalúan cuando el archivo es importado (sin contexto de request).
@@ -52,7 +63,10 @@ class TenantMixin:
     def perform_create(self, serializer):
         """Asigna el tenant automáticamente al crear cualquier objeto."""
         tenant = self._get_tenant_or_403()
-        serializer.save(tenant=tenant)
+        if tenant == "SUPERADMIN":
+            serializer.save()
+        else:
+            serializer.save(tenant=tenant)
 
 
 class TenantClienteMixin(TenantMixin):
@@ -66,9 +80,15 @@ class TenantClienteMixin(TenantMixin):
         from django.contrib.auth import get_user_model
 
         Usuario = get_user_model()
+        if tenant == "SUPERADMIN":
+            return Usuario.objects.all()
+            
         # Filtra manualmente porque Usuario no usa TenantManager
         return Usuario.objects.filter(tenant=tenant)
 
     def perform_create(self, serializer):
         tenant = self._get_tenant_or_403()
-        serializer.save(tenant=tenant)
+        if tenant == "SUPERADMIN":
+            serializer.save()
+        else:
+            serializer.save(tenant=tenant)
