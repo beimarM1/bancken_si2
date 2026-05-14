@@ -5,13 +5,13 @@
     <meta charset="UTF-8" />
     <style>
       @page {
-        size: A4;
-        margin: 2cm;
+        size: A4 landscape;
+        margin: 1.5cm;
         @frame footer_frame {
           -pdf-frame-content: footer_content;
           left: 50pt;
-          width: 512pt;
-          top: 772pt;
+          width: 742pt;
+          top: 550pt;
           height: 20pt;
         }
       }
@@ -64,19 +64,22 @@
         width: 100%;
         border-collapse: collapse;
         margin-top: 10px;
+        table-layout: fixed;
+        word-wrap: break-word;
       }
       th {
         background-color: #2c3e50;
         color: white;
-        padding: 10px;
+        padding: 5px;
         text-align: left;
-        font-size: 11px;
+        font-size: 8px;
         text-transform: uppercase;
       }
       td {
         border-bottom: 1px solid #ddd;
-        padding: 8px;
-        font-size: 10px;
+        padding: 5px;
+        font-size: 8px;
+        word-wrap: break-word;
       }
       tr:nth-child(even) {
         background-color: #f2f2f2;
