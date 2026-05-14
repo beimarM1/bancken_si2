@@ -72,7 +72,7 @@ class PermisoViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = Permission.objects.all()
     serializer_class = PermisoSerializer
-    permission_classes = [DjangoModelPermissions]
+    permission_classes = [IsAuthenticated]
 
 
 class RolViewSet(viewsets.ModelViewSet):
@@ -80,7 +80,7 @@ class RolViewSet(viewsets.ModelViewSet):
 
     queryset = Group.objects.prefetch_related("permissions").all()
     serializer_class = RolSerializer
-    permission_classes = [DjangoModelPermissions]
+    permission_classes = [IsAuthenticated]
 
 
 class PasswordResetRequestView(APIView):
@@ -209,7 +209,7 @@ class UsuarioViewSet(TenantClienteMixin, viewsets.ModelViewSet):  # <-- Cambia e
 
     queryset = Usuario.objects.all()
     serializer_class = UsuarioSerializer
-    permission_classes = [IsAuthenticated, DjangoModelPermissions]
+    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # El Mixin ya filtra por Tenant, pero aquí podemos filtrar por Rol si es necesario
