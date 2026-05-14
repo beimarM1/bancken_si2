@@ -61,13 +61,24 @@ class ExpedienteDocumentacionSerializer(serializers.ModelSerializer):
 
 
 class PolizaSerializer(serializers.ModelSerializer):
-    # Anidamos los beneficiarios para que al consultar una póliza,
-    # te devuelva automáticamente la lista de quiénes la heredan.
     beneficiarios = BeneficiarioSerializer(many=True, read_only=True)
-    # Anidamos el expediente (OneToOne con cotización)
     expediente = ExpedienteDocumentacionSerializer(
         source="cotizacion.expediente", read_only=True
     )
+    # Campos extra para el frontend
+    cliente_email = serializers.SerializerMethodField()
+    cliente_nombre = serializers.SerializerMethodField()
+    plan_nombre = serializers.SerializerMethodField()
+
+    def get_cliente_email(self, obj):
+        return obj.cotizacion.cliente.email if obj.cotizacion_id else None
+
+    def get_cliente_nombre(self, obj):
+        c = obj.cotizacion.cliente
+        return c.get_full_name() or c.email
+
+    def get_plan_nombre(self, obj):
+        return obj.cotizacion.plan.nombre if obj.cotizacion_id else None
 
     class Meta:
         model = Poliza

@@ -85,7 +85,9 @@ class ExpedienteDocumentacionViewSet(viewsets.ModelViewSet):
 
 
 class PolizaViewSet(TenantMixin, viewsets.ModelViewSet):
-    queryset = Poliza.objects.all()
+    queryset = Poliza.objects.select_related(
+        "cotizacion__cliente", "cotizacion__plan", "cotizacion__expediente"
+    ).prefetch_related("beneficiarios")
     serializer_class = PolizaSerializer
 
     @action(detail=False, methods=["post"])
