@@ -56,7 +56,11 @@ class CrearBackupView(APIView):
     def post(self, request):
         descripcion = request.data.get("descripcion", "Backup manual")
 
+        from django.db import connection
         try:
+            # Asegurar conexión fresca para evitar errores de cursor en dumpdata
+            connection.close()
+            
             buffer = io.StringIO()
             call_command(
                 "dumpdata",
@@ -288,40 +292,46 @@ class ListarBackupsView(APIView):
 
 
     def get(self, request):
-        backups = BackupRecord.objects.all().values(
-            "id",
-            "tipo",
-            "descripcion",
-            "creado_en",
-            "tamanio_bytes",
-            "creado_por__email",
-        )
-
-        data = []
-        for b in backups:
-            tamanio_raw = b["tamanio_bytes"] or 0
-            data.append(
-                {
-                    "id": b["id"],
-                    "tipo": b["tipo"],
-                    "descripcion": b["descripcion"],
-                    "creado_en": b["creado_en"].strftime("%Y-%m-%d %H:%M:%S UTC")
-                    if b["creado_en"]
-                    else None,
-                    "tamanio_kb": round(tamanio_raw / 1024, 2),
-                    "creado_por": b["creado_por__email"] or "Sistema (automático)",
-                    "url_descarga": f"/api/backups/{b['id']}/descargar/",
-                }
+        try:
+            backups = BackupRecord.objects.all().values(
+                "id",
+                "tipo",
+                "descripcion",
+                "creado_en",
+                "tamanio_bytes",
+                "creado_por__email",
             )
 
+            data = []
+            for b in backups:
+                tamanio_raw = b["tamanio_bytes"] or 0
+                data.append(
+                    {
+                        "id": b["id"],
+                        "tipo": b["tipo"],
+                        "descripcion": b["descripcion"],
+                        "creado_en": b["creado_en"].strftime("%Y-%m-%d %H:%M:%S UTC")
+                        if b["creado_en"]
+                        else None,
+                        "tamanio_kb": round(tamanio_raw / 1024, 2),
+                        "creado_por": b["creado_por__email"] or "Sistema (automático)",
+                        "url_descarga": f"/api/backups/{b['id']}/descargar/",
+                    }
+                )
 
-        return Response(
-            {
-                "total": len(data),
-                "backups": data,
-            },
-            status=status.HTTP_200_OK,
-        )
+            return Response(
+                {
+                    "total": len(data),
+                    "backups": data,
+                },
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            logger.error(f"[Backup Listar] Error: {e}", exc_info=True)
+            return Response(
+                {"error": f"Error listando backups: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
