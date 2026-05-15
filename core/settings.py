@@ -23,6 +23,9 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
+FIREBASE_CREDENTIALS_PATH = BASE_DIR / 'firebase-credentials.json'
+ 
+
 # Stripe Keys (SaaS Subscriptions)
 STRIPE_PUBLIC_KEY = os.getenv("STRIPE_PUBLIC_KEY", "pk_test_...")
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "sk_test_...")
@@ -62,6 +65,7 @@ INSTALLED_APPS = [
     "tenants",
     # CU-Backup/Restore
     "backups",
+    "notificaciones",
 ]
 
 MIDDLEWARE = [

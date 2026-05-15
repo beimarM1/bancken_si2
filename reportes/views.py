@@ -290,7 +290,7 @@ class ReporteVoiceIntentView(APIView):
             params.append("estado=pendiente")
 
         # Detección de cliente (keyword "cliente" seguida de nombre)
-        match_cliente = re.search(r"cliente\s+(\w+)", text)
+        match_cliente = re.search(r"cliente\\s+(\\w+)", text)
         if match_cliente:
             params.append(f"cliente__nombre__icontains={match_cliente.group(1)}")
 
