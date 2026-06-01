@@ -4,7 +4,12 @@ from django.conf import settings # ¡Importante!
 class RegistroBitacora(models.Model):
     ACCIONES = (
         ('LOGIN', 'Iniciar Sesión'),
-        ('LOGOUT', 'Cerrar Sesión'),
+        ('LOGOUT', 'C'
+        '
+        
+        '
+        ''
+        'rrar Sesión'),
         ('CREAR', 'Crear Registro'),
         ('EDITAR', 'Editar Registro'),
         ('ELIMINAR', 'Eliminar Registro'),

@@ -4,7 +4,12 @@ from django.conf import settings
 class DispositivoUsuario(models.Model):
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delet
+        
+        
+        
+        
+        e=models.CASCADE,
         related_name='dispositivos'
     )
     fcm_token = models.TextField(unique=True)
