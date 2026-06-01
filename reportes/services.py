@@ -6,7 +6,11 @@ from xhtml2pdf import pisa
 from django.conf import settings
 import base64
 import os
-from django.utils import timezone
+from django.utils impor
+
+
+
+t timezone
 
 
 def get_queryset_data_as_list(queryset, fields=None):

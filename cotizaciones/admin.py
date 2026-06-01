@@ -10,6 +10,11 @@ class CotizacionAdmin(admin.ModelAdmin):
     readonly_fields = [
         "prima_base_anual", "prima_ajustada_anual", "prima_por_frecuencia",
         "score_riesgo", "nivel_riesgo", "detalle_riesgo",
-        "fecha_creacion", "fecha_expiracion",
+        "fecha_creacion", "fecha"
+        ""
+        ""
+        ""
+        ""
+        "expiracion",
     ]
     filter_horizontal = ["clausulas_adicionales"]

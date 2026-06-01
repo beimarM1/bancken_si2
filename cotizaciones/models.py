@@ -13,6 +13,10 @@ class Cotizacion(TenantModel):
     """
 
     FRECUENCIA_CHOICES = [
+
+
+
+        
         ("MENSUAL", "Mensual"),
         ("TRIMESTRAL", "Trimestral"),
         ("SEMESTRAL", "Semestral"),

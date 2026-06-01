@@ -4,6 +4,11 @@ from django.apps import AppConfig
 class BackupsConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "backups"
+
+
+
+
+    
     verbose_name = "Copias de Seguridad"
 
     def ready(self):
@@ -21,4 +26,4 @@ class BackupsConfig(AppConfig):
             iniciar_scheduler()
         except Exception as e:
             # No rompemos el arranque del servidor si falla el scheduler
-            print(f"[Backups] Advertencia: No se pudo iniciar el scheduler: {e}")
+            print(f"[Backups] Advertencia: No se pudo iniciar el scheduler: {e} - apps.py:29")
